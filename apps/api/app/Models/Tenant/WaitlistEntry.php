@@ -10,9 +10,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * @property-read \App\Models\Tenant\AppointmentType|null $appointmentType
- * @property-read \App\Models\Tenant\Patient|null $patient
- * @property-read \App\Models\Tenant\Professional|null $professional
+ * @property-read AppointmentType|null $appointmentType
+ * @property-read Patient|null $patient
+ * @property-read Professional|null $professional
  * @method static \Illuminate\Database\Eloquent\Builder<static>|WaitlistEntry newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|WaitlistEntry newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|WaitlistEntry query()

@@ -46,11 +46,16 @@ const processingMessageAction = ref(false);
 const tabs = computed(() =>
     [
         { id: 'appointments', label: 'Histórico de Atendimentos', icon: 'lucide:calendar-days', visible: true },
-        { id: 'records', label: 'Prontuário SOAP', icon: 'lucide:file-text', visible: auth.can('medical_records.view') },
+        {
+            id: 'records',
+            label: 'Prontuário/Histórico',
+            icon: 'lucide:file-text',
+            visible: auth.can('medical_records.view'),
+        },
         { id: 'files', label: 'Arquivos e Exames', icon: 'lucide:folder', visible: auth.can('files.view') },
         { id: 'messages', label: 'Mensagens', icon: 'lucide:message-circle', visible: true },
         { id: 'internal-note', label: 'Nota Interna', icon: 'lucide:lock', visible: true },
-    ].filter((t) => t.visible),
+    ].filter((t) => t.visible)
 );
 
 async function executeMessageAction(): Promise<void> {
@@ -67,10 +72,10 @@ async function executeMessageAction(): Promise<void> {
         await loadMessages();
     } catch (err: any) {
         toast.error(
-            err?.data?.message
-            || (type === 'send-now'
-                ? 'Não foi possível enviar a mensagem agora.'
-                : 'Não foi possível cancelar a mensagem agendada.'),
+            err?.data?.message ||
+                (type === 'send-now'
+                    ? 'Não foi possível enviar a mensagem agora.'
+                    : 'Não foi possível cancelar a mensagem agendada.')
         );
         if (type === 'send-now') {
             confirmMessageAction.value = null;
@@ -149,7 +154,7 @@ watch(
         if (activeTab.value !== resolved) {
             activeTab.value = resolved;
         }
-    },
+    }
 );
 
 watch(
@@ -159,7 +164,7 @@ watch(
             loadMessages(1, false);
         }
     },
-    { immediate: true },
+    { immediate: true }
 );
 
 async function loadClinicTimezone(): Promise<void> {
@@ -179,14 +184,14 @@ async function loadClinicTimezone(): Promise<void> {
 async function loadProfessionalsIfAllowed(): Promise<void> {
     if (!auth.tenantId) return;
     const canSelectOther =
-        auth.can('medical_records.create_on_behalf')
-        || auth.primaryRole === 'CLINIC_ADMIN'
-        || auth.primaryRole === 'SUPER_ADMIN';
+        auth.can('medical_records.create_on_behalf') ||
+        auth.primaryRole === 'CLINIC_ADMIN' ||
+        auth.primaryRole === 'SUPER_ADMIN';
     if (!canSelectOther) return;
     try {
         const res = await apiRequest<{ data: Array<{ id: string; name: string; specialty?: string }> }>(
             '/api/tenant/professionals',
-            { tenantId: auth.tenantId },
+            { tenantId: auth.tenantId }
         );
         professionals.value = res.data ?? [];
     } catch {
@@ -202,6 +207,44 @@ function openNewPatientRecord(): void {
 function openExistingPatientRecord(rec: MedicalRecordApiItem): void {
     editingRecord.value = rec;
     recordEditorOpen.value = true;
+}
+
+const verifyingWhatsapp = ref(false);
+
+async function verifyPatientWhatsapp(): Promise<void> {
+    if (!patient.value || !auth.tenantId || verifyingWhatsapp.value) return;
+    const digits = String(patient.value.phone ?? '').replace(/\D/g, '');
+    const fullPhone = digits.startsWith('55') && digits.length >= 12 ? digits : `55${digits}`;
+    verifyingWhatsapp.value = true;
+    try {
+        const res = await apiRequest<{ exists: boolean }>('/api/tenant/whatsapp/check-number', {
+            method: 'POST',
+            tenantId: auth.tenantId,
+            body: { phone: fullPhone },
+        });
+        if (!res.exists) {
+            toast.warning('Número não possui WhatsApp.');
+            return;
+        }
+        await apiRequest(`/api/tenant/patients/${patient.value.id}`, {
+            method: 'PUT',
+            tenantId: auth.tenantId,
+            body: {
+                name: patient.value.name,
+                phone: patient.value.phone,
+                email: patient.value.email || null,
+                tax_id: patient.value.tax_id || null,
+                birth_date: patient.value.birth_date ? String(patient.value.birth_date).slice(0, 10) : null,
+                whatsapp_verified: true,
+            },
+        });
+        patient.value.metadata = { ...(patient.value.metadata || {}), whatsapp_verified: true };
+        toast.success('WhatsApp verificado e salvo!');
+    } catch {
+        toast.error('Não foi possível verificar o WhatsApp.');
+    } finally {
+        verifyingWhatsapp.value = false;
+    }
 }
 
 async function linkPortalUser(): Promise<void> {
@@ -225,7 +268,7 @@ async function loadPatient(): Promise<void> {
         const [res] = await Promise.all([
             apiRequest<{ data: any; medical_records: MedicalRecordApiItem[]; has_internal_note: boolean }>(
                 `/api/tenant/patients/${patientId.value}`,
-                { tenantId: auth.tenantId },
+                { tenantId: auth.tenantId }
             ),
             loadClinicTimezone(),
             loadProfessionalsIfAllowed(),
@@ -287,7 +330,10 @@ onMounted(loadPatient);
                             id="btn-channel-whatsapp"
                             type="button"
                             class="flex h-8 w-full items-center justify-between px-3 text-left text-[12px] text-gray-700 hover:bg-gray-50"
-                            @click="messageDropdownOpen = false; sendMessageModalOpen = true"
+                            @click="
+                                messageDropdownOpen = false;
+                                sendMessageModalOpen = true;
+                            "
                         >
                             <span class="flex items-center gap-2">
                                 <Icon name="lucide:message-circle" class="size-3.5 text-emerald-600" />
@@ -325,16 +371,41 @@ onMounted(loadPatient);
 
         <!-- Basic Patient Card -->
         <div class="rounded border border-gray-200 bg-white p-4 lg:p-5">
-            <div v-if="loading" class="text-[12px] text-gray-400">Carregando dados do paciente...</div>
+            <div v-if="loading" class="flex animate-pulse items-start gap-4">
+                <div class="size-12 shrink-0 rounded-full bg-gray-200" />
+                <div class="flex-1 space-y-2.5">
+                    <div class="flex items-center gap-2">
+                        <div class="h-4 w-48 rounded bg-gray-200" />
+                        <div class="h-4 w-24 rounded-full bg-gray-200" />
+                    </div>
+                    <div class="flex flex-wrap gap-3">
+                        <div class="h-3 w-32 rounded bg-gray-200" />
+                        <div class="h-3 w-40 rounded bg-gray-200" />
+                        <div class="h-3 w-28 rounded bg-gray-200" />
+                    </div>
+                    <div class="h-3 w-56 rounded bg-gray-200" />
+                </div>
+            </div>
             <div v-else-if="patient" class="flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <div class="flex items-center gap-2">
                         <h1 class="text-[18px] font-normal text-gray-900">{{ patient.name }}</h1>
                         <span
                             class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px]"
-                            :class="patient.metadata?.whatsapp_verified ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'"
+                            :class="
+                                patient.metadata?.whatsapp_verified
+                                    ? 'bg-emerald-50 text-emerald-700'
+                                    : 'bg-gray-100 text-gray-500'
+                            "
                         >
-                            <Icon :name="patient.metadata?.whatsapp_verified ? 'lucide:check-circle-2' : 'lucide:minus-circle'" class="size-3" />
+                            <Icon
+                                :name="
+                                    patient.metadata?.whatsapp_verified
+                                        ? 'lucide:check-circle-2'
+                                        : 'lucide:minus-circle'
+                                "
+                                class="size-3"
+                            />
                             {{ patient.metadata?.whatsapp_verified ? 'WhatsApp Verificado' : 'Não verificado' }}
                         </span>
                         <span
@@ -355,17 +426,53 @@ onMounted(loadPatient);
                         </button>
                     </div>
                     <div class="mt-1.5 flex flex-wrap items-center gap-4 text-[11px] text-gray-500">
-                        <span>Telefone: <strong class="font-normal text-gray-700">{{ patient.phone }}</strong></span>
-                        <span v-if="patient.metadata?.secondary_phone">
-                            Tel. 2: <strong class="font-normal text-gray-700">{{ patient.metadata.secondary_phone }}</strong>
+                        <span>
+                            Telefone:
+                            <strong class="font-normal text-gray-700">{{ patient.phone }}</strong>
+                            <button
+                                v-if="!patient.metadata?.whatsapp_verified && auth.can('patients.update')"
+                                type="button"
+                                :disabled="verifyingWhatsapp"
+                                class="ml-1.5 inline-flex items-center gap-1 rounded border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-[10px] font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                                @click="verifyPatientWhatsapp"
+                            >
+                                <Icon
+                                    :name="verifyingWhatsapp ? 'lucide:loader-2' : 'lucide:check-circle-2'"
+                                    class="size-2.5"
+                                    :class="verifyingWhatsapp ? 'animate-spin' : ''"
+                                />
+                                {{ verifyingWhatsapp ? 'Verificando...' : 'Verificar WhatsApp' }}
+                            </button>
                         </span>
-                        <span>E-mail: <strong class="font-normal text-gray-700">{{ patient.email || '—' }}</strong></span>
-                        <span>CPF: <strong class="font-normal text-gray-700">{{ patient.tax_id || '—' }}</strong></span>
+                        <span v-if="patient.metadata?.secondary_phone">
+                            Tel. 2:
+                            <strong class="font-normal text-gray-700">{{ patient.metadata.secondary_phone }}</strong>
+                        </span>
+                        <span>
+                            E-mail:
+                            <strong class="font-normal text-gray-700">{{ patient.email || '—' }}</strong>
+                        </span>
+                        <span>
+                            CPF:
+                            <strong class="font-normal text-gray-700">{{ patient.tax_id || '—' }}</strong>
+                        </span>
                         <span v-if="patient.birth_date">
-                            Nascimento: <strong class="font-normal text-gray-700">{{ String(patient.birth_date).slice(0, 10) }}</strong>
+                            Nascimento:
+                            <strong class="font-normal text-gray-700">
+                                {{ String(patient.birth_date).slice(0, 10) }}
+                            </strong>
                         </span>
                         <span v-if="patient.metadata?.gender && patient.metadata.gender !== 'UNINFORMED'">
-                            Sexo: <strong class="font-normal text-gray-700">{{ patient.metadata.gender === 'F' ? 'Feminino' : patient.metadata.gender === 'M' ? 'Masculino' : 'Não informado' }}</strong>
+                            Sexo:
+                            <strong class="font-normal text-gray-700">
+                                {{
+                                    patient.metadata.gender === 'F'
+                                        ? 'Feminino'
+                                        : patient.metadata.gender === 'M'
+                                          ? 'Masculino'
+                                          : 'Não informado'
+                                }}
+                            </strong>
                         </span>
                     </div>
                     <div
@@ -418,16 +525,17 @@ onMounted(loadPatient);
                 Nenhum atendimento registrado para este paciente.
             </div>
             <div v-else class="divide-y divide-gray-100 text-[12px]">
-                <div
-                    v-for="apt in patient.appointments"
-                    :key="apt.id"
-                    class="flex items-center justify-between py-2.5"
-                >
+                <div v-for="apt in patient.appointments" :key="apt.id" class="flex items-center justify-between py-2.5">
                     <div>
-                        <div class="text-gray-800">{{ apt.professional?.name || 'Profissional' }} · {{ apt.clinic_room?.name || apt.room?.name || 'Consultório' }}</div>
+                        <div class="text-gray-800">
+                            {{ apt.professional?.name || 'Profissional' }} ·
+                            {{ apt.clinic_room?.name || apt.room?.name || 'Consultório' }}
+                        </div>
                         <div class="font-mono text-[10px] text-gray-400">{{ apt.start_time_utc }}</div>
                     </div>
-                    <span class="rounded border border-gray-200 bg-gray-50 px-2 py-0.5 text-[10px] text-gray-700">{{ apt.status }}</span>
+                    <span class="rounded border border-gray-200 bg-gray-50 px-2 py-0.5 text-[10px] text-gray-700">
+                        {{ apt.status }}
+                    </span>
                 </div>
             </div>
         </div>
@@ -450,7 +558,11 @@ onMounted(loadPatient);
                 Nenhuma evolução clínica registrada.
             </div>
             <div v-else class="divide-y divide-gray-100 text-[12px]">
-                <div v-for="rec in medicalRecords" :key="rec.id" class="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                <div
+                    v-for="rec in medicalRecords"
+                    :key="rec.id"
+                    class="flex flex-wrap items-center justify-between gap-2 py-2.5"
+                >
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
                             <span
@@ -464,11 +576,15 @@ onMounted(loadPatient);
                                 {{ rec.status === 'DRAFT' ? 'Rascunho' : 'Finalizado' }}
                             </span>
                             <span class="text-gray-900">{{ rec.title }}</span>
-                            <span class="rounded border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-[10px] text-gray-600">{{ rec.visibility }}</span>
+                            <span
+                                class="rounded border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-[10px] text-gray-600"
+                            >
+                                {{ rec.visibility }}
+                            </span>
                         </div>
                         <div class="mt-0.5 text-[11px] text-gray-400">
                             Profissional: {{ rec.professional?.name || 'Profissional' }}
-                            <span v-if="rec.created_by?.name"> · Inserido por: {{ rec.created_by.name }}</span>
+                            <span v-if="rec.created_by?.name">· Inserido por: {{ rec.created_by.name }}</span>
                         </div>
                     </div>
                     <button
@@ -489,10 +605,7 @@ onMounted(loadPatient);
         </div>
 
         <!-- Tab: Files -->
-        <PatientsPatientFilesTab
-            v-else-if="activeTab === 'files'"
-            :patient-id="patientId"
-        />
+        <PatientsPatientFilesTab v-else-if="activeTab === 'files'" :patient-id="patientId" />
 
         <!-- Tab: Messages History -->
         <div v-else-if="activeTab === 'messages'" class="rounded border border-gray-200 bg-white p-4">
@@ -522,16 +635,22 @@ onMounted(loadPatient);
                 Nenhuma mensagem enviada ou agendada para este paciente.
             </div>
             <div v-else class="divide-y divide-gray-100 text-[12px]">
-                <div v-for="msg in messages" :key="msg.id" class="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                <div
+                    v-for="msg in messages"
+                    :key="msg.id"
+                    class="flex flex-wrap items-center justify-between gap-2 py-2.5"
+                >
                     <div>
                         <div class="flex items-center gap-2">
-                            <span class="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] text-emerald-700">{{ msg.channel }}</span>
+                            <span class="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] text-emerald-700">
+                                {{ msg.channel }}
+                            </span>
                             <span class="text-gray-900">{{ msg.payload?.text || 'Mensagem' }}</span>
                         </div>
                         <div class="mt-0.5 font-mono text-[10px] text-gray-400">
                             Para: {{ msg.recipient }}
-                            <span v-if="msg.scheduled_at_utc"> · Agendado (UTC): {{ msg.scheduled_at_utc }}</span>
-                            <span v-if="msg.sent_at_utc"> · Enviado (UTC): {{ msg.sent_at_utc }}</span>
+                            <span v-if="msg.scheduled_at_utc">· Agendado (UTC): {{ msg.scheduled_at_utc }}</span>
+                            <span v-if="msg.sent_at_utc">· Enviado (UTC): {{ msg.sent_at_utc }}</span>
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
@@ -553,10 +672,7 @@ onMounted(loadPatient);
                                 <span>Cancelar</span>
                             </button>
                         </template>
-                        <span
-                            class="rounded border px-2 py-0.5 text-[10px]"
-                            :class="statusBadgeClass(msg.status)"
-                        >
+                        <span class="rounded border px-2 py-0.5 text-[10px]" :class="statusBadgeClass(msg.status)">
                             {{ statusLabel(msg.status) }}
                         </span>
                     </div>
@@ -655,9 +771,7 @@ onMounted(loadPatient);
                         <Icon v-if="processingMessageAction" name="lucide:loader-2" class="size-3 animate-spin" />
                         <span>
                             {{
-                                confirmMessageAction.type === 'send-now'
-                                    ? 'Confirmar envio'
-                                    : 'Confirmar cancelamento'
+                                confirmMessageAction.type === 'send-now' ? 'Confirmar envio' : 'Confirmar cancelamento'
                             }}
                         </span>
                     </button>

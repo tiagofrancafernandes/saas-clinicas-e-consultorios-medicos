@@ -143,6 +143,7 @@ final class PatientController
             'tax_id' => ['required', 'string', 'max:18', new ValidCpf()],
             'birth_date' => ['nullable', 'date'],
             'gender' => ['nullable', 'string', 'in:M,F,UNINFORMED'],
+            'whatsapp_verified' => ['sometimes', 'boolean'],
             'address' => ['nullable', 'array'],
             'address.zip_code' => ['nullable', 'string', 'max:16'],
             'address.street' => ['nullable', 'string', 'max:180'],
@@ -165,6 +166,15 @@ final class PatientController
         $metadata['secondary_phone'] = $validated['secondary_phone'] ?? null;
         $metadata['gender'] = $validated['gender'] ?? 'UNINFORMED';
         $metadata['address'] = $validated['address'] ?? ($metadata['address'] ?? null);
+
+        $previousPhoneDigits = preg_replace('/\D/', '', (string) $patient->phone);
+        $newPhoneDigits = preg_replace('/\D/', '', (string) $validated['phone']);
+
+        if ($previousPhoneDigits !== $newPhoneDigits) {
+            $metadata['whatsapp_verified'] = (bool) ($validated['whatsapp_verified'] ?? false);
+        } elseif (array_key_exists('whatsapp_verified', $validated)) {
+            $metadata['whatsapp_verified'] = (bool) $validated['whatsapp_verified'];
+        }
 
         $patient->update([
             'name' => $validated['name'],
@@ -258,6 +268,15 @@ final class PatientController
 
         if ($patient === null) {
             return new JsonResponse(['message' => 'Patient not found.'], Response::HTTP_NOT_FOUND);
+        }
+
+        $previousPhoneDigits = preg_replace('/\D/', '', (string) $patient->phone);
+        $newPhoneDigits = preg_replace('/\D/', '', (string) $validated['phone']);
+
+        if ($previousPhoneDigits !== $newPhoneDigits) {
+            $metadata['whatsapp_verified'] = (bool) ($validated['whatsapp_verified'] ?? false);
+        } elseif (array_key_exists('whatsapp_verified', $validated)) {
+            $metadata['whatsapp_verified'] = (bool) $validated['whatsapp_verified'];
         }
 
         $patient->update([

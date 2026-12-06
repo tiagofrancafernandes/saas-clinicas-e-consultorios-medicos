@@ -167,7 +167,10 @@ const initials = computed(() => {
                 <div class="space-y-1.5">
                     <div class="text-[13px] text-gray-900">Foto de perfil</div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <label class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded border border-gray-200 bg-white px-2.5 text-[11px] text-gray-700 hover:bg-gray-50">
+                        <label
+                            v-if="!(auth.user?.avatar_url || previewUrl)"
+                            class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded border border-gray-200 bg-white px-2.5 text-[11px] text-gray-700 hover:bg-gray-50"
+                        >
                             <Icon name="lucide:upload" class="size-3" />
                             <span>Escolher imagem</span>
                             <input type="file" accept="image/*" class="hidden" @change="onAvatarSelected" />

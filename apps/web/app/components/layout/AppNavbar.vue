@@ -21,7 +21,7 @@ const pageTitle = computed(() => {
 </script>
 
 <template>
-    <header class="sticky top-0 z-30 flex h-[54px] shrink-0 items-center border-b border-gray-200 bg-white px-4 lg:px-6">
+    <header class="sticky top-0 z-30 flex h-[54px] shrink-0 items-center border-b border-gray-200 bg-white px-4 lg:px-2">
         <button
             type="button"
             class="mr-3 flex size-8 items-center justify-center rounded text-gray-500 hover:bg-gray-100 lg:hidden"
@@ -31,13 +31,13 @@ const pageTitle = computed(() => {
             <Icon name="lucide:menu" class="size-4" />
         </button>
 
-        <div class="flex items-center gap-2 text-[12px]">
+        <div class="lg:w-3/12 flex items-center gap-2 text-[12px]">
             <span class="text-gray-400">Clínica</span>
             <Icon name="lucide:chevron-right" class="size-3 text-gray-300" />
             <span class="font-normal text-gray-800">{{ pageTitle }}</span>
         </div>
 
-        <div class="ml-auto flex items-center gap-2">
+        <div class="lg:w-full ml-auto flex items-center justify-between gap-2">
             <button
                 id="btn-command-palette"
                 type="button"
@@ -45,7 +45,7 @@ const pageTitle = computed(() => {
                 @click="emit('open-palette')"
             >
                 <Icon name="lucide:search" class="size-3.5 text-gray-400" />
-                <span class="hidden sm:inline">Buscar ação...</span>
+                <span class="hidden sm:inline min-w-2xs">Buscar ação...</span>
                 <span class="ml-2 rounded border border-gray-200 bg-white px-1 py-0.5 text-[9px] text-gray-400">
                     Ctrl K
                 </span>

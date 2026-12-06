@@ -60,8 +60,11 @@ const editForm = ref({
     active: true,
 });
 
+const loading = ref(true);
+
 async function loadInstances(): Promise<void> {
     if (!auth.tenantId) return;
+    loading.value = true;
     try {
         const res = await apiRequest<{ data: WhatsAppInstanceSummary[] }>('/api/tenant/whatsapp/instances', {
             tenantId: auth.tenantId,
@@ -69,6 +72,8 @@ async function loadInstances(): Promise<void> {
         instances.value = res.data;
     } catch {
         toast.error('Erro ao carregar instâncias WhatsApp.');
+    } finally {
+        loading.value = false;
     }
 }
 
@@ -169,6 +174,7 @@ async function testConnection(record: WhatsAppInstanceSummary): Promise<void> {
         :fields="filterFields"
     >
         <TableDataTable
+            :loading="loading"
             :columns="columns"
             :records="table.paginatedRecords.value"
             :total-count="table.filteredRecords.value.length"
@@ -190,13 +196,20 @@ async function testConnection(record: WhatsAppInstanceSummary): Promise<void> {
                 <td class="px-4 py-2.5">
                     <div class="flex items-center gap-1.5">
                         <span class="text-[12px] text-gray-900">{{ record.label }}</span>
-                        <span v-if="record.is_default" class="rounded bg-teal-50 px-1.5 py-0.5 text-[9px] text-teal-700">DEFAULT</span>
+                        <span
+                            v-if="record.is_default"
+                            class="rounded bg-teal-50 px-1.5 py-0.5 text-[9px] text-teal-700"
+                        >
+                            DEFAULT
+                        </span>
                     </div>
                     <div class="font-mono text-[10px] text-gray-400">{{ record.instance_name }}</div>
                 </td>
                 <td class="px-4 py-2.5 font-mono text-[11px] text-gray-600">{{ record.phone_number }}</td>
                 <td class="px-4 py-2.5">
-                    <span class="rounded border border-gray-200 bg-gray-50 px-2 py-0.5 text-[10px] text-gray-700">{{ record.category }}</span>
+                    <span class="rounded border border-gray-200 bg-gray-50 px-2 py-0.5 text-[10px] text-gray-700">
+                        {{ record.category }}
+                    </span>
                 </td>
                 <td class="px-4 py-2.5 text-[12px] text-gray-600">{{ record.attendant_name || '—' }}</td>
                 <td class="px-4 py-2.5">
@@ -262,12 +275,20 @@ async function testConnection(record: WhatsAppInstanceSummary): Promise<void> {
         <form class="space-y-3 text-[12px]" @submit.prevent="handleSaveEdit">
             <div>
                 <label class="mb-1 block text-[11px] text-gray-600">Label</label>
-                <input v-model="editForm.label" type="text" required class="h-8 w-full rounded border border-gray-200 px-2.5 text-[12px]" />
+                <input
+                    v-model="editForm.label"
+                    type="text"
+                    required
+                    class="h-8 w-full rounded border border-gray-200 px-2.5 text-[12px]"
+                />
             </div>
             <div class="grid grid-cols-2 gap-2">
                 <div>
                     <label class="mb-1 block text-[11px] text-gray-600">Categoria</label>
-                    <select v-model="editForm.category" class="h-8 w-full rounded border border-gray-200 bg-white px-2 text-[12px]">
+                    <select
+                        v-model="editForm.category"
+                        class="h-8 w-full rounded border border-gray-200 bg-white px-2 text-[12px]"
+                    >
                         <option value="DEFAULT">DEFAULT</option>
                         <option value="REMINDERS">REMINDERS</option>
                         <option value="MARKETING">MARKETING</option>
@@ -277,7 +298,11 @@ async function testConnection(record: WhatsAppInstanceSummary): Promise<void> {
                 </div>
                 <div>
                     <label class="mb-1 block text-[11px] text-gray-600">Nome do Atendente</label>
-                    <input v-model="editForm.attendant_name" type="text" class="h-8 w-full rounded border border-gray-200 px-2.5 text-[12px]" />
+                    <input
+                        v-model="editForm.attendant_name"
+                        type="text"
+                        class="h-8 w-full rounded border border-gray-200 px-2.5 text-[12px]"
+                    />
                 </div>
             </div>
             <div class="flex items-center gap-4 pt-1">
@@ -291,8 +316,16 @@ async function testConnection(record: WhatsAppInstanceSummary): Promise<void> {
                 </label>
             </div>
             <div class="flex justify-end gap-2 border-t border-gray-100 pt-3">
-                <button type="button" class="h-7 rounded border border-gray-200 px-2.5 text-[11px] text-gray-600" @click="editModalOpen = false">Cancelar</button>
-                <button type="submit" class="h-7 rounded bg-teal-600 px-3 text-[11px] text-white hover:bg-teal-700">Salvar</button>
+                <button
+                    type="button"
+                    class="h-7 rounded border border-gray-200 px-2.5 text-[11px] text-gray-600"
+                    @click="editModalOpen = false"
+                >
+                    Cancelar
+                </button>
+                <button type="submit" class="h-7 rounded bg-teal-600 px-3 text-[11px] text-white hover:bg-teal-700">
+                    Salvar
+                </button>
             </div>
         </form>
     </UiModal>

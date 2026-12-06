@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\Central\Tenant;
+use App\Models\Tenant\Patient;
 use App\Models\User;
 use App\Services\Auth\GlobalWhatsAppOtpService;
 use Illuminate\Http\JsonResponse;
@@ -48,13 +50,21 @@ final class PatientAuthOtpController extends Controller
 
         $user = $this->findPatientUserByCpf($cpf);
 
-        if ($user === null || $user->phone === null || $user->phone === '') {
+        if ($user === null) {
             return new JsonResponse([
                 'message' => 'No patient account with a registered phone was found for this CPF.',
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        if ($this->normalizePhone($user->phone) !== $phone) {
+        $registeredPhone = $this->resolveRegisteredPhone($user);
+
+        if ($registeredPhone === '') {
+            return new JsonResponse([
+                'message' => 'No patient account with a registered phone was found for this CPF.',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        if ($registeredPhone !== $phone) {
             return new JsonResponse([
                 'message' => 'The provided phone number does not match the registered phone.',
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
@@ -132,6 +142,34 @@ final class PatientAuthOtpController extends Controller
             ->where('cpf', $cpf)
             ->orWhere('email', $cpf . '@id.domain.com')
             ->first();
+    }
+
+    private function resolveRegisteredPhone(User $user): string
+    {
+        $phone = $this->normalizePhone((string) ($user->phone ?? ''));
+
+        if ($phone !== '') {
+            return $phone;
+        }
+
+        if ($user->tenant_id === null) {
+            return '';
+        }
+
+        $tenant = Tenant::query()->find($user->tenant_id);
+        $tenantPhone = $tenant?->run(
+            static fn (): ?string => Patient::query()
+                ->where('user_id', $user->id)
+                ->value('phone')
+        );
+
+        $normalized = $this->normalizePhone((string) ($tenantPhone ?? ''));
+
+        if ($normalized !== '') {
+            $user->update(['phone' => $normalized]);
+        }
+
+        return $normalized;
     }
 
     private function normalizePhone(string $phone): string

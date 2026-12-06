@@ -146,5 +146,42 @@ final class PatientPortalLinkingTest extends TestCase
         $linkedUser->refresh();
         $this->assertSame('maria.real@example.com', $linkedUser->email);
         $this->assertTrue(Hash::check('minhasenha123', $linkedUser->password));
+
+        // 7. WhatsApp OTP login flow (options -> request with phone check -> login with code)
+        $this->getJson('/api/auth/patient/options')
+            ->assertOk()
+            ->assertJsonPath('whatsapp_otp_enabled', true);
+
+        $this->postJson('/api/auth/patient/otp/request', [
+            'cpf' => '123.456.789-09',
+            'phone' => '5541999990000',
+            'purpose' => 'login',
+        ])->assertUnprocessable();
+
+        $this->postJson('/api/auth/patient/otp/request', [
+            'cpf' => '123.456.789-09',
+            'phone' => '41999998888',
+            'purpose' => 'login',
+        ])->assertOk();
+
+        preg_match('/(\d{6})/', $sentText, $loginOtpMatches);
+        $loginOtpCode = $loginOtpMatches[1] ?? '';
+        $this->assertSame(6, strlen($loginOtpCode));
+
+        $this->postJson('/api/auth/patient/otp/login', [
+            'cpf' => '123.456.789-09',
+            'code' => '000000',
+        ])->assertUnprocessable();
+
+        $this->postJson('/api/auth/patient/otp/login', [
+            'cpf' => '123.456.789-09',
+            'code' => $loginOtpCode,
+        ])->assertOk()->assertJsonStructure(['access_token', 'token_type', 'user']);
+
+        // 8. Email password recovery for real email
+        $this->postJson('/api/auth/forgot-password', [
+            'identifier' => 'maria.real@example.com',
+            'channel' => 'email',
+        ])->assertOk()->assertJsonPath('channel', 'EMAIL');
     }
 }

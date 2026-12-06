@@ -60,8 +60,11 @@ function formatCpfInput(event: Event): void {
         .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
 }
 
+const loading = ref(true);
+
 async function loadPatients(): Promise<void> {
     if (!auth.tenantId) return;
+    loading.value = true;
     try {
         const [listRes, waStatus] = await Promise.all([
             apiRequest<{ data: any[] }>('/api/tenant/patients', { tenantId: auth.tenantId }),
@@ -78,6 +81,8 @@ async function loadPatients(): Promise<void> {
         }));
     } catch {
         toast.error('Erro ao carregar pacientes.');
+    } finally {
+        loading.value = false;
     }
 }
 
@@ -86,7 +91,7 @@ watch(
     (id) => {
         if (id) loadPatients();
     },
-    { immediate: true },
+    { immediate: true }
 );
 
 function normalizePhoneWithDdi(raw: string): string {
@@ -99,13 +104,9 @@ function formatPhoneInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     const digits = input.value.replace(/\D/g, '').slice(0, 11);
     if (digits.length <= 10) {
-        form.value.phone = digits
-            .replace(/^(\d{2})(\d)/, '($1) $2')
-            .replace(/(\d{4})(\d)/, '$1-$2');
+        form.value.phone = digits.replace(/^(\d{2})(\d)/, '($1) $2').replace(/(\d{4})(\d)/, '$1-$2');
     } else {
-        form.value.phone = digits
-            .replace(/^(\d{2})(\d)/, '($1) $2')
-            .replace(/(\d{5})(\d)/, '$1-$2');
+        form.value.phone = digits.replace(/^(\d{2})(\d)/, '($1) $2').replace(/(\d{5})(\d)/, '$1-$2');
     }
     input.value = form.value.phone;
 }
@@ -198,6 +199,7 @@ function confirmDelete(): void {
         </template>
 
         <TableDataTable
+            :loading="loading"
             :columns="columns"
             :records="table.paginatedRecords.value"
             :total-count="table.filteredRecords.value.length"
@@ -217,7 +219,10 @@ function confirmDelete(): void {
         >
             <template #row="{ record }">
                 <td class="px-4 py-2.5">
-                    <NuxtLink :to="`/patients/${record.id}`" class="text-[12px] text-gray-900 hover:text-teal-600 hover:underline">
+                    <NuxtLink
+                        :to="`/patients/${record.id}`"
+                        class="text-[12px] text-gray-900 hover:text-teal-600 hover:underline"
+                    >
                         {{ record.name }}
                     </NuxtLink>
                     <div class="text-[10px] text-gray-400">{{ record.email || 'Sem e-mail' }}</div>
@@ -226,9 +231,14 @@ function confirmDelete(): void {
                 <td class="px-4 py-2.5">
                     <span
                         class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px]"
-                        :class="record.whatsapp_verified ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'"
+                        :class="
+                            record.whatsapp_verified ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'
+                        "
                     >
-                        <Icon :name="record.whatsapp_verified ? 'lucide:check-circle-2' : 'lucide:minus-circle'" class="size-3" />
+                        <Icon
+                            :name="record.whatsapp_verified ? 'lucide:check-circle-2' : 'lucide:minus-circle'"
+                            class="size-3"
+                        />
                         {{ record.whatsapp_verified ? 'Verificado' : 'Não verificado' }}
                     </span>
                 </td>
@@ -263,7 +273,12 @@ function confirmDelete(): void {
         <form class="space-y-3 text-[12px]" @submit.prevent="handleCreate">
             <div>
                 <label class="mb-1 block text-[11px] text-gray-600">Nome completo</label>
-                <input v-model="form.name" type="text" required class="h-8 w-full rounded border border-gray-200 px-2.5 text-[12px]" />
+                <input
+                    v-model="form.name"
+                    type="text"
+                    required
+                    class="h-8 w-full rounded border border-gray-200 px-2.5 text-[12px]"
+                />
             </div>
 
             <div>
@@ -300,7 +315,7 @@ function confirmDelete(): void {
                     />
                     <button
                         type="button"
-                        :disabled="!whatsappStatusEnabled || !form.value.phone"
+                        :disabled="!whatsappStatusEnabled || !form.phone"
                         class="h-8 rounded border border-gray-200 bg-gray-50 px-2.5 text-[11px] text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
                         @click="checkWhatsAppNumber"
                     >
@@ -310,19 +325,35 @@ function confirmDelete(): void {
                 <p v-if="!whatsappStatusEnabled" class="mt-1 text-[10px] text-amber-600">
                     Verificador desabilitado: nenhum WhatsApp default ativo configurado.
                 </p>
-                <p v-else-if="form.checkLabel" class="mt-1 text-[10px]" :class="form.whatsappVerified ? 'text-emerald-600' : 'text-rose-600'">
+                <p
+                    v-else-if="form.checkLabel"
+                    class="mt-1 text-[10px]"
+                    :class="form.whatsappVerified ? 'text-emerald-600' : 'text-rose-600'"
+                >
                     {{ form.checkLabel }}
                 </p>
             </div>
 
             <div>
                 <label class="mb-1 block text-[11px] text-gray-600">E-mail</label>
-                <input v-model="form.email" type="email" class="h-8 w-full rounded border border-gray-200 px-2.5 text-[12px]" />
+                <input
+                    v-model="form.email"
+                    type="email"
+                    class="h-8 w-full rounded border border-gray-200 px-2.5 text-[12px]"
+                />
             </div>
 
             <div class="flex justify-end gap-2 border-t border-gray-100 pt-3">
-                <button type="button" class="h-7 rounded border border-gray-200 px-2.5 text-[11px] text-gray-600" @click="createModalOpen = false">Cancelar</button>
-                <button type="submit" class="h-7 rounded bg-teal-600 px-3 text-[11px] text-white hover:bg-teal-700">Salvar</button>
+                <button
+                    type="button"
+                    class="h-7 rounded border border-gray-200 px-2.5 text-[11px] text-gray-600"
+                    @click="createModalOpen = false"
+                >
+                    Cancelar
+                </button>
+                <button type="submit" class="h-7 rounded bg-teal-600 px-3 text-[11px] text-white hover:bg-teal-700">
+                    Salvar
+                </button>
             </div>
         </form>
     </UiModal>

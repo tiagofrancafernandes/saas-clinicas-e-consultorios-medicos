@@ -10,9 +10,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Tenant\HealthInsurancePlan> $plans
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, HealthInsurancePlan> $plans
  * @property-read int|null $plans_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Tenant\Professional> $professionals
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, Professional> $professionals
  * @property-read int|null $professionals_count
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HealthInsurance newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|HealthInsurance newQuery()

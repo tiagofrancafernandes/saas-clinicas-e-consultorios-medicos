@@ -13,9 +13,16 @@ interface Props {
     startIndex: number;
     pageNumbers: number[];
     selectedIds: Array<string | number>;
+    loading?: boolean;
+    skeleton?: boolean;
+    skeletonRows?: number;
 }
 
-defineProps<Props>();
+withDefaults(defineProps<Props>(), {
+    loading: false,
+    skeleton: true,
+    skeletonRows: 5,
+});
 const emit = defineEmits<{
     (e: 'sort', key: string): void;
     (e: 'toggle-all', checked: boolean): void;
@@ -53,7 +60,11 @@ const emit = defineEmits<{
                                 <span>{{ col.label }}</span>
                                 <Icon
                                     v-if="col.sortable !== false"
-                                    :name="sortBy === col.key && sortDirection === 'asc' ? 'lucide:chevron-up' : 'lucide:chevron-down'"
+                                    :name="
+                                        sortBy === col.key && sortDirection === 'asc'
+                                            ? 'lucide:chevron-up'
+                                            : 'lucide:chevron-down'
+                                    "
                                     class="size-3"
                                     :class="sortBy === col.key ? 'text-teal-600' : 'text-gray-300'"
                                 />
@@ -63,46 +74,77 @@ const emit = defineEmits<{
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
-                    <tr
-                        v-for="record in records"
-                        :key="record.id"
-                        class="transition-colors hover:bg-gray-50/70"
-                        :class="selectedIds.includes(record.id) ? 'bg-teal-50/30' : ''"
-                    >
-                        <td class="px-4 py-2.5 lg:px-5">
-                            <input
-                                type="checkbox"
-                                :checked="selectedIds.includes(record.id)"
-                                class="size-3.5 cursor-pointer accent-teal-600"
-                                @change="emit('toggle-row', record.id)"
-                            />
-                        </td>
-                        <slot name="row" :record="record" />
-                        <td class="px-4 py-2.5 text-right lg:px-5">
-                            <slot name="actions" :record="record" />
-                        </td>
-                    </tr>
+                    <template v-if="loading && skeleton">
+                        <tr v-for="rowIndex in skeletonRows" :key="`skeleton-${rowIndex}`" class="animate-pulse">
+                            <td class="px-4 py-3 lg:px-5">
+                                <div class="size-3.5 rounded bg-gray-200" />
+                            </td>
+                            <td v-for="col in columns" :key="`skeleton-${rowIndex}-${col.key}`" class="px-4 py-3">
+                                <div
+                                    class="h-3.5 rounded bg-gray-200"
+                                    :class="rowIndex % 2 === 0 ? 'w-3/4' : 'w-1/2'"
+                                />
+                            </td>
+                            <td class="px-4 py-3 text-right lg:px-5">
+                                <div class="ml-auto h-3.5 w-14 rounded bg-gray-200" />
+                            </td>
+                        </tr>
+                    </template>
 
-                    <tr v-if="records.length === 0">
-                        <td :colspan="columns.length + 2" class="py-12 text-center">
-                            <div class="mx-auto mb-2 flex size-9 items-center justify-center rounded-full bg-gray-100 text-gray-400">
-                                <Icon name="lucide:search" class="size-4" />
-                            </div>
-                            <div class="text-[12px] text-gray-600">Nenhum registro encontrado</div>
-                            <div class="mt-0.5 text-[11px] text-gray-400">Ajuste a busca ou os filtros aplicados.</div>
-                        </td>
-                    </tr>
+                    <template v-else>
+                        <tr
+                            v-for="record in records"
+                            :key="record.id"
+                            class="transition-colors hover:bg-gray-50/70"
+                            :class="selectedIds.includes(record.id) ? 'bg-teal-50/30' : ''"
+                        >
+                            <td class="px-4 py-2.5 lg:px-5">
+                                <input
+                                    type="checkbox"
+                                    :checked="selectedIds.includes(record.id)"
+                                    class="size-3.5 cursor-pointer accent-teal-600"
+                                    @change="emit('toggle-row', record.id)"
+                                />
+                            </td>
+                            <slot name="row" :record="record" />
+                            <td class="px-4 py-2.5 text-right lg:px-5">
+                                <slot name="actions" :record="record" />
+                            </td>
+                        </tr>
+
+                        <tr v-if="!loading && records.length === 0">
+                            <td :colspan="columns.length + 2" class="py-12 text-center">
+                                <div
+                                    class="mx-auto mb-2 flex size-9 items-center justify-center rounded-full bg-gray-100 text-gray-400"
+                                >
+                                    <Icon name="lucide:search" class="size-4" />
+                                </div>
+                                <div class="text-[12px] text-gray-600">Nenhum registro encontrado</div>
+                                <div class="mt-0.5 text-[11px] text-gray-400">
+                                    Ajuste a busca ou os filtros aplicados.
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
                 </tbody>
             </table>
         </div>
 
         <!-- Pagination Footer -->
-        <div class="flex flex-col items-center justify-between gap-3 border-t border-gray-100 px-4 py-2.5 sm:flex-row lg:px-5">
+        <div
+            class="flex flex-col items-center justify-between gap-3 border-t border-gray-100 px-4 py-2.5 sm:flex-row lg:px-5"
+        >
             <div class="text-[11px] text-gray-500">
-                Mostrando <span class="text-gray-800">{{ totalCount ? startIndex + 1 : 0 }}</span>
-                a <span class="text-gray-800">{{ Math.min(startIndex + perPage, totalCount) }}</span>
-                de <span class="text-gray-800">{{ totalCount }}</span> registros
-                <span v-if="selectedIds.length" class="ml-2 text-teal-600">· {{ selectedIds.length }} selecionado(s)</span>
+                Mostrando
+                <span class="text-gray-800">{{ totalCount ? startIndex + 1 : 0 }}</span>
+                a
+                <span class="text-gray-800">{{ Math.min(startIndex + perPage, totalCount) }}</span>
+                de
+                <span class="text-gray-800">{{ totalCount }}</span>
+                registros
+                <span v-if="selectedIds.length" class="ml-2 text-teal-600">
+                    · {{ selectedIds.length }} selecionado(s)
+                </span>
             </div>
 
             <div class="flex items-center gap-3">
@@ -111,7 +153,10 @@ const emit = defineEmits<{
                     <select
                         :value="perPage"
                         class="h-7 rounded border border-gray-200 bg-white px-1.5 text-[11px] text-gray-700"
-                        @change="emit('update:perPage', Number(($event.target as HTMLSelectElement).value)); emit('update:currentPage', 1)"
+                        @change="
+                            emit('update:perPage', Number(($event.target as HTMLSelectElement).value));
+                            emit('update:currentPage', 1);
+                        "
                     >
                         <option :value="5">5</option>
                         <option :value="10">10</option>
@@ -134,7 +179,11 @@ const emit = defineEmits<{
                         :key="page"
                         type="button"
                         class="size-7 rounded border text-[11px] transition-colors"
-                        :class="currentPage === page ? 'border-teal-600 bg-teal-600 text-white' : 'border-gray-200 text-gray-600 hover:bg-gray-50'"
+                        :class="
+                            currentPage === page
+                                ? 'border-teal-600 bg-teal-600 text-white'
+                                : 'border-gray-200 text-gray-600 hover:bg-gray-50'
+                        "
                         @click="emit('update:currentPage', page)"
                     >
                         {{ page }}

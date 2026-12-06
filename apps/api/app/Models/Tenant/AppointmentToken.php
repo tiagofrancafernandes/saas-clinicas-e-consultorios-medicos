@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * @property-read \App\Models\Tenant\Appointment|null $appointment
+ * @property-read Appointment|null $appointment
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AppointmentToken newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AppointmentToken newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AppointmentToken query()

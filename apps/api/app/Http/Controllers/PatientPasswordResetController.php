@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Enums\Tenant\WhatsAppCategory;
 use App\Models\Central\Tenant;
 use App\Models\Tenant\Patient;
 use App\Models\User;
@@ -87,15 +86,19 @@ final class PatientPasswordResetController
             $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
             Cache::put("pwd_reset_otp:{$user->id}", Hash::make($code), now()->addMinutes(10));
 
-            $driver->send($registeredPhone, 'direct_message', [
-                'category' => WhatsAppCategory::DEFAULT->value,
-                'text' => "Seu código de recuperação de senha é: *{$code}*. Válido por 10 minutos.",
-            ]);
+            $otpService->sendViaGlobalInstance(
+                $registeredPhone,
+                "Seu código de recuperação de senha é: *{$code}*. Válido por 10 minutos."
+            );
 
             return new JsonResponse([
                 'message' => 'If an account matches that identifier, a recovery code was sent via WhatsApp.',
                 'channel' => 'WHATSAPP',
             ], Response::HTTP_OK);
+        }
+
+        if (tenancy()->initialized) {
+            tenancy()->end();
         }
 
         $token = Password::broker()->createToken($user);

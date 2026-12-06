@@ -1,6 +1,6 @@
 <script setup lang="ts">
 interface Props {
-    variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
+    variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'success';
     size?: 'sm' | 'md';
     type?: 'button' | 'submit' | 'reset';
     loading?: boolean;
@@ -27,6 +27,8 @@ const variantClasses = computed(() => {
             return 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 disabled:opacity-50';
         case 'ghost':
             return 'bg-transparent text-slate-600 border border-transparent hover:bg-slate-100 disabled:opacity-50';
+        case 'success':
+            return 'bg-emerald-600 text-white border border-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 disabled:border-emerald-300';
     }
 });
 

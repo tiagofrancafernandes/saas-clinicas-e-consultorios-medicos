@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('auth')->group(function (): void {
     Route::post('/login', [AuthController::class, 'login']);
     Route::post('/forgot-password', [PatientPasswordResetController::class, 'forgotPassword']);
+    Route::get('/reset-password/{token}', static fn (string $token): array => ['token' => $token])->name('password.reset');
     Route::post('/reset-password-whatsapp', [PatientPasswordResetController::class, 'resetWithWhatsAppCode']);
     Route::get('/patient/options', [PatientAuthOtpController::class, 'options']);
     Route::post('/patient/otp/request', [PatientAuthOtpController::class, 'requestOtp']);

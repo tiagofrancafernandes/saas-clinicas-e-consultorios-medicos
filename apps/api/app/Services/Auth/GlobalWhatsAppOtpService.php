@@ -4,19 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Auth;
 
-use App\Enums\Tenant\WhatsAppCategory;
 use App\Models\User;
-use App\Services\Messaging\WhatsAppDriver;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 
 final class GlobalWhatsAppOtpService
 {
     private const OTP_TTL_MINUTES = 10;
-
-    public function __construct(
-        private readonly WhatsAppDriver $driver,
-    ) {
-    }
 
     public function isAvailable(): bool
     {
@@ -41,14 +35,7 @@ final class GlobalWhatsAppOtpService
         $actionLabel = $purpose === 'login' ? 'entrar no Portal do Paciente' : 'redefinir sua senha';
         $message = "Seu codigo de verificacao para {$actionLabel} e: {$code}. Valido por 10 minutos.";
 
-        $this->driver->send(
-            (string) $user->phone,
-            'direct_message',
-            [
-                'category' => WhatsAppCategory::DEFAULT->value,
-                'text' => $message,
-            ]
-        );
+        $this->sendViaGlobalInstance((string) $user->phone, $message);
     }
 
     public function verifyOtp(string $cpf, string $code, string $purpose): ?User
@@ -63,6 +50,26 @@ final class GlobalWhatsAppOtpService
         Cache::forget($cacheKey);
 
         return User::query()->find($cached['user_id'] ?? null);
+    }
+
+    public function sendViaGlobalInstance(string $recipient, string $message): void
+    {
+        $baseUrl = rtrim((string) config('services.evolution_api.global.base_url', ''), '/');
+        $instanceName = trim((string) config('services.evolution_api.global.instance_name', ''));
+        $apiKey = trim((string) config('services.evolution_api.global.api_key', ''));
+        $timeout = (int) config('services.evolution_api.global.timeout', 20);
+
+        $forcedEnabled = (bool) config('services.evolution_api.forced_recipient_enabled', false);
+        $forcedRecipient = (string) config('services.evolution_api.forced_recipient', '');
+        $targetNumber = ($forcedEnabled && $forcedRecipient !== '') ? $forcedRecipient : $recipient;
+
+        Http::timeout($timeout)
+            ->withHeaders(['apikey' => $apiKey])
+            ->post("{$baseUrl}/message/sendText/{$instanceName}", [
+                'number' => $targetNumber,
+                'text' => $message,
+            ])
+            ->throw();
     }
 
     private function cacheKey(string $cpf, string $purpose): string

@@ -2,7 +2,7 @@
 import { Icon } from '@iconify/vue';
 
 interface Props {
-    variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+    variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'success';
     size?: 'sm' | 'md';
     icon?: string;
     loading?: boolean;
@@ -34,8 +34,9 @@ withDefaults(defineProps<Props>(), {
                 'bg-white text-gray-700 hover:bg-gray-50 border border-gray-200 focus:border-gray-300 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700',
             variant === 'ghost' &&
                 'bg-transparent text-gray-700 hover:bg-gray-100 border border-transparent dark:text-gray-200 dark:hover:bg-gray-800',
-            variant === 'danger' &&
-                'bg-red-600 text-white hover:bg-red-700 border border-red-600 focus:border-red-700',
+            variant === 'danger' && 'bg-red-600 text-white hover:bg-red-700 border border-red-600 focus:border-red-700',
+            variant === 'success' &&
+                'bg-emerald-600 text-white hover:bg-emerald-700 border border-emerald-600 focus:border-emerald-700',
         ]"
     >
         <Icon v-if="loading" icon="lucide:loader-2" class="animate-spin text-sm" />

@@ -42,6 +42,8 @@ final class DevClinicSeeder extends Seeder
     public const string DEMO_DR_STONE_ID = '22222222-2222-2222-2222-222222222222';
     public const string DEMO_DR_HOUSE_ID = '33333333-3333-3333-3333-333333333333';
     public const string DEMO_PATIENT_CARLOS_ID = '44444444-4444-4444-4444-444444444444';
+    public const string DEMO_PATIENT_MARIANA_COSTA = '44444444-4444-4444-4444-444444444446';
+    public const string DEMO_PATIENT_JULIANA_MENDES = '44444444-4444-4444-4444-444444444447';
     public const string DEMO_PATIENT_PACIENTE1_ID = '44444444-4444-4444-4444-444444444445';
     public const string DEMO_APPOINTMENT_ID = '55555555-5555-5555-5555-555555555555';
     public const string DEMO_CONFIRMATION_TOKEN = 'demo_confirmation_token_carlos_abcdef1234567890abcdef123456789012';
@@ -52,18 +54,20 @@ final class DevClinicSeeder extends Seeder
         $existing = Tenant::query()->find(static::DEMO_TENANT_ID);
         $forced = $this->command?->hasOption('force') === true && (bool) $this->command?->option('force');
 
-        if (! $forced && $existing !== null) {
+        if (!$forced && $existing !== null) {
             $this->seedClinicUsers($existing->id);
 
             return;
         }
 
         if ($forced && $existing !== null) {
-            $existing->delete();
+            // $existing->delete();
         }
 
         // 1. Create Demo Tenant (triggers Stancl schema creation and tenant migrations)
-        $tenant = Tenant::create([
+        $tenant = Tenant::updateOrCreate([
+            'id' => static::DEMO_TENANT_ID,
+        ], [
             'id' => static::DEMO_TENANT_ID,
             'name' => 'Clinica Santa Monica',
             'slug' => 'clinica-santa-monica',
@@ -74,6 +78,8 @@ final class DevClinicSeeder extends Seeder
                 'cancellation_window_hours' => 4,
             ],
         ]);
+
+        $tenant->domains()->delete();
 
         $tenant->domains()->create([
             'domain' => 'santa-monica.localhost',
@@ -91,52 +97,78 @@ final class DevClinicSeeder extends Seeder
         $this->seedClinicUsers($tenant->id);
 
         // 2. Populate isolated tenant schema
+        /** @suppress PHP6613 */
         $tenant->run(function (): void {
             // Clinic rooms
-            $room101 = ClinicRoom::create([
-                'id' => static::DEMO_ROOM_101_ID,
-                'name' => 'Room 101 - General Practice',
-                'description' => 'Equipped for outpatient clinical assessments',
-                'is_active' => true,
-            ]);
+            $room101 = ClinicRoom::updateOrCreate(
+                [
+                    'id' => static::DEMO_ROOM_101_ID,
+                ],
+                [
+                    'id' => static::DEMO_ROOM_101_ID,
+                    'name' => 'Room 101 - General Practice',
+                    'description' => 'Equipped for outpatient clinical assessments',
+                    'is_active' => true,
+                ]
+            );
 
-            $room102 = ClinicRoom::create([
-                'id' => static::DEMO_ROOM_102_ID,
-                'name' => 'Room 102 - Neurology Suite',
-                'description' => 'Dedicated neurology and electroencephalogram room',
-                'is_active' => true,
-            ]);
+            $room102 = ClinicRoom::updateOrCreate(
+                [
+                    'id' => static::DEMO_ROOM_102_ID,
+                ],
+                [
+                    'id' => static::DEMO_ROOM_102_ID,
+                    'name' => 'Room 102 - Neurology Suite',
+                    'description' => 'Dedicated neurology and electroencephalogram room',
+                    'is_active' => true,
+                ]
+            );
 
             $proUserId = User::query()->where('email', 'pro1@clinica1.com')->value('id');
 
             // Professionals
-            $drJamesWilson = Professional::create([
-                'id' => static::DEMO_DR_CARTER_ID,
-                'user_id' => $proUserId !== null ? (string) $proUserId : null,
-                'name' => 'Dr. James Wilson',
-                'specialty' => 'Neurology',
-                'license_number' => 'CRM/SP 123456',
-                'color_code' => '#2563eb',
-                'is_active' => true,
-            ]);
+            $drJamesWilson = Professional::updateOrCreate(
+                [
+                    'id' => static::DEMO_DR_CARTER_ID,
+                ],
+                [
+                    'id' => static::DEMO_DR_CARTER_ID,
+                    'user_id' => $proUserId !== null ? (string) $proUserId : null,
+                    'name' => 'Dr. James Wilson',
+                    'specialty' => 'Neurology',
+                    'license_number' => 'CRM/SP 123456',
+                    'color_code' => '#2563eb',
+                    'is_active' => true,
+                ]
+            );
 
-            $draLisaCuddy = Professional::create([
-                'id' => static::DEMO_DR_STONE_ID,
-                'name' => 'Dra. Lisa Cuddy',
-                'specialty' => 'Dermatology',
-                'license_number' => 'CRM/SP 654321',
-                'color_code' => '#059669',
-                'is_active' => true,
-            ]);
+            $draLisaCuddy = Professional::updateOrCreate(
+                [
+                    'id' => static::DEMO_DR_STONE_ID,
+                ],
+                [
+                    'id' => static::DEMO_DR_STONE_ID,
+                    'name' => 'Dra. Lisa Cuddy',
+                    'specialty' => 'Dermatology',
+                    'license_number' => 'CRM/SP 654321',
+                    'color_code' => '#059669',
+                    'is_active' => true,
+                ]
+            );
 
-            $drHouse = Professional::create([
-                'id' => static::DEMO_DR_HOUSE_ID,
-                'name' => 'Dr. Gregory House',
-                'specialty' => 'Diagnostics',
-                'license_number' => 'CRM/SP 789012',
-                'color_code' => '#d97706',
-                'is_active' => true,
-            ]);
+            $drHouse = Professional::updateOrCreate(
+                [
+                    'id' => static::DEMO_DR_HOUSE_ID,
+                ],
+                [
+                    'id' => static::DEMO_DR_HOUSE_ID,
+                    'name' => 'Dr. Gregory House',
+                    'specialty' => 'Diagnostics',
+                    'license_number' => 'CRM/SP 789012',
+                    'color_code' => '#d97706',
+                    'is_active' => true,
+                ]
+            );
 
             // Weekly shifts (Monday to Friday, 08:00 - 17:00, 30m slots)
             foreach ([$drJamesWilson, $draLisaCuddy, $drHouse] as $doctor) {
@@ -216,13 +248,18 @@ final class DevClinicSeeder extends Seeder
             ]);
 
             // Patients
-            $carlos = Patient::create([
-                'id' => static::DEMO_PATIENT_CARLOS_ID,
-                'name' => 'Carlos Silva',
-                'tax_id' => '12345678901',
-                'email' => 'carlos.silva@example.com',
-                'phone' => '+5511988776655',
-            ]);
+            $carlos = Patient::updateOrCreate(
+                [
+                    'id' => static::DEMO_PATIENT_CARLOS_ID,
+                ],
+                [
+                    'id' => static::DEMO_PATIENT_CARLOS_ID,
+                    'name' => 'Carlos Silva',
+                    'tax_id' => '12345678901',
+                    'email' => 'carlos.silva@example.com',
+                    'phone' => '+5511988776655',
+                ]
+            );
 
             PatientHealthInsurance::create([
                 'id' => (string) Str::uuid(),
@@ -242,42 +279,57 @@ final class DevClinicSeeder extends Seeder
                 'payment_status' => 'PAID_OFFLINE',
             ]);
 
-            $mariana = Patient::create([
-                'id' => (string) Str::uuid(),
-                'name' => 'Mariana Costa',
-                'tax_id' => '23456789012',
-                'email' => 'mariana.costa@example.com',
-                'phone' => '+5511977665544',
-            ]);
-
-            $juliana = Patient::create([
-                'id' => (string) Str::uuid(),
-                'name' => 'Juliana Mendes',
-                'tax_id' => '34567890123',
-                'email' => 'juliana.mendes@example.com',
-                'phone' => '+5511988221100',
-            ]);
-
-            $paciente1 = Patient::create([
-                'id' => static::DEMO_PATIENT_PACIENTE1_ID,
-                'name' => 'Paciente 1 Clinica 1',
-                'tax_id' => '45678901234',
-                'email' => 'paciente1@clinica1.com',
-                'phone' => '+5541998877665',
-                'birth_date' => '1990-05-15',
-                'metadata' => [
-                    'whatsapp_verified' => true,
-                    'gender' => 'M',
-                    'address' => [
-                        'zip_code' => '80000-000',
-                        'street' => 'Rua XV de Novembro',
-                        'number' => '100',
-                        'neighborhood' => 'Centro',
-                        'city' => 'Curitiba',
-                        'state' => 'PR',
-                    ],
+            $mariana = Patient::updateOrCreate(
+                [
+                    'id' => static::DEMO_PATIENT_MARIANA_COSTA,
                 ],
-            ]);
+                [
+                    'id' => static::DEMO_PATIENT_MARIANA_COSTA,
+                    'name' => 'Mariana Costa',
+                    'tax_id' => '23456789012',
+                    'email' => 'mariana.costa@example.com',
+                    'phone' => '+5511977665544',
+                ]
+            );
+
+            $juliana = Patient::updateOrCreate(
+                [
+                    'id' => static::DEMO_PATIENT_JULIANA_MENDES,
+                ],
+                [
+                    'id' => static::DEMO_PATIENT_JULIANA_MENDES,
+                    'name' => 'Juliana Mendes',
+                    'tax_id' => '34567890123',
+                    'email' => 'juliana.mendes@example.com',
+                    'phone' => '+5511988221100',
+                ]
+            );
+
+            $paciente1 = Patient::updateOrCreate(
+                [
+                    'id' => static::DEMO_PATIENT_PACIENTE1_ID,
+                ],
+                [
+                    'id' => static::DEMO_PATIENT_PACIENTE1_ID,
+                    'name' => 'Paciente 1 Clinica 1',
+                    'tax_id' => '45678901234',
+                    'email' => 'paciente1@clinica1.com',
+                    'phone' => '+5541998877665',
+                    'birth_date' => '1990-05-15',
+                    'metadata' => [
+                        'whatsapp_verified' => true,
+                        'gender' => 'M',
+                        'address' => [
+                            'zip_code' => '80000-000',
+                            'street' => 'Rua XV de Novembro',
+                            'number' => '100',
+                            'neighborhood' => 'Centro',
+                            'city' => 'Curitiba',
+                            'state' => 'PR',
+                        ],
+                    ],
+                ]
+            );
 
             PatientHealthInsurance::create([
                 'id' => (string) Str::uuid(),
@@ -305,41 +357,56 @@ final class DevClinicSeeder extends Seeder
             // Demo Appointments
             $tomorrow = CarbonImmutable::now()->addDay()->setTime(14, 0, 0);
 
-            $demoAppointment = Appointment::create([
-                'id' => static::DEMO_APPOINTMENT_ID,
-                'professional_id' => $drJamesWilson->id,
-                'patient_id' => $carlos->id,
-                'clinic_room_id' => $room102->id,
-                'appointment_type_id' => $firstConsultation->id,
-                'start_time_utc' => $tomorrow->setTimezone('UTC'),
-                'end_time_utc' => $tomorrow->addMinutes(30)->setTimezone('UTC'),
-                'status' => AppointmentStatus::SCHEDULED,
-                'price_in_cents' => 15000,
-                'payment_status' => 'PENDING',
-                'origin_timezone' => 'America/Sao_Paulo',
-                'notes' => 'Patient requested initial consultation for migraine study',
-            ]);
+            $demoAppointment = Appointment::updateOrCreate(
+                [
+                    'id' => static::DEMO_APPOINTMENT_ID,
+                ],
+                [
+                    'id' => static::DEMO_APPOINTMENT_ID,
+                    'professional_id' => $drJamesWilson->id,
+                    'patient_id' => $carlos->id,
+                    'clinic_room_id' => $room102->id,
+                    'appointment_type_id' => $firstConsultation->id,
+                    'start_time_utc' => $tomorrow->setTimezone('UTC'),
+                    'end_time_utc' => $tomorrow->addMinutes(30)->setTimezone('UTC'),
+                    'status' => AppointmentStatus::SCHEDULED,
+                    'price_in_cents' => 15000,
+                    'payment_status' => 'PENDING',
+                    'origin_timezone' => 'America/Sao_Paulo',
+                    'notes' => 'Patient requested initial consultation for migraine study',
+                ]
+            );
 
             // Fast action confirmation token (pre-seeded for demo requests e portal)
-            AppointmentToken::create([
-                'id' => (string) Str::uuid(),
-                'appointment_id' => $demoAppointment->id,
-                'token_hash' => hash('sha256', static::DEMO_CONFIRMATION_TOKEN),
-                'intended_action' => 'CONFIRMATION',
-                'expires_at_utc' => CarbonImmutable::now()->addDays(7),
-            ]);
+            AppointmentToken::updateOrCreate(
+                [
+                    'token_hash' => hash('sha256', static::DEMO_CONFIRMATION_TOKEN),
+                ],
+                [
+                    'id' => (string) Str::uuid(),
+                    'appointment_id' => $demoAppointment->id,
+                    'token_hash' => hash('sha256', static::DEMO_CONFIRMATION_TOKEN),
+                    'intended_action' => 'CONFIRMATION',
+                    'expires_at_utc' => CarbonImmutable::now()->addDays(7),
+                ]
+            );
 
             // Sample Medical Record (Confidential Note)
-            MedicalRecord::create([
-                'id' => static::DEMO_MEDICAL_RECORD_ID,
-                'patient_id' => $carlos->id,
-                'professional_id' => $drJamesWilson->id,
-                'appointment_id' => $demoAppointment->id,
-                'type' => 'CLINICAL_NOTE',
-                'visibility' => RecordVisibility::PRIVATE,
-                'title' => 'Neurological Assessment - Migraine Follow-up',
-                'content' => 'Patient reports reduction in cephalalgia frequency after starting prophylactic treatment. No visual aura detected.',
-            ]);
+            MedicalRecord::updateOrCreate(
+                [
+                    'id' => static::DEMO_MEDICAL_RECORD_ID,
+                ],
+                [
+                    'id' => static::DEMO_MEDICAL_RECORD_ID,
+                    'patient_id' => $carlos->id,
+                    'professional_id' => $drJamesWilson->id,
+                    'appointment_id' => $demoAppointment->id,
+                    'type' => 'CLINICAL_NOTE',
+                    'visibility' => RecordVisibility::PRIVATE ,
+                    'title' => 'Neurological Assessment - Migraine Follow-up',
+                    'content' => 'Patient reports reduction in cephalalgia frequency after starting prophylactic treatment. No visual aura detected.',
+                ]
+            );
 
             // Sample Patient File (Exam Document)
             File::create([

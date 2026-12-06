@@ -77,14 +77,7 @@ if (typeof route.query.filters === 'string') {
 }
 
 watch(
-    [
-        table.search,
-        table.sortBy,
-        table.sortDirection,
-        table.perPage,
-        table.currentPage,
-        table.appliedFilters,
-    ],
+    [table.search, table.sortBy, table.sortDirection, table.perPage, table.currentPage, table.appliedFilters],
     () => {
         router.replace({
             query: {
@@ -98,11 +91,14 @@ watch(
             },
         });
     },
-    { deep: true },
+    { deep: true }
 );
+
+const loading = ref(true);
 
 async function loadWaitlist(): Promise<void> {
     if (!auth.tenantId) return;
+    loading.value = true;
     try {
         const res = await apiRequest<{ data: any[] }>('/api/tenant/waitlist?per_page=200', {
             tenantId: auth.tenantId,
@@ -120,6 +116,8 @@ async function loadWaitlist(): Promise<void> {
         if (import.meta.client) {
             toast.error('Erro ao carregar fila de espera.');
         }
+    } finally {
+        loading.value = false;
     }
 }
 
@@ -128,7 +126,7 @@ watch(
     (id) => {
         if (id) loadWaitlist();
     },
-    { immediate: true },
+    { immediate: true }
 );
 
 function notifyCandidate(item: WaitlistItem): void {
@@ -148,6 +146,7 @@ function notifyCandidate(item: WaitlistItem): void {
         :fields="filterFields"
     >
         <TableDataTable
+            :loading="loading"
             :columns="columns"
             :records="table.paginatedRecords.value"
             :total-count="table.filteredRecords.value.length"
@@ -171,7 +170,9 @@ function notifyCandidate(item: WaitlistItem): void {
                     <div class="font-mono text-[10px] text-gray-400">{{ record.phone }}</div>
                 </td>
                 <td class="px-4 py-2.5 text-[12px] text-gray-600">{{ record.specialty }}</td>
-                <td class="px-4 py-2.5 text-[11px] text-gray-500">{{ WAITLIST_SHIFT_LABELS[record.preferred_shift] ?? record.preferred_shift }}</td>
+                <td class="px-4 py-2.5 text-[11px] text-gray-500">
+                    {{ WAITLIST_SHIFT_LABELS[record.preferred_shift] ?? record.preferred_shift }}
+                </td>
                 <td class="px-4 py-2.5">
                     <span class="rounded border border-gray-200 bg-gray-50 px-2 py-0.5 text-[10px] text-gray-700">
                         {{ WAITLIST_STATUS_LABELS[record.status] ?? record.status }}

@@ -9,9 +9,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * @property-read \App\Models\Tenant\Professional|null $grantee
- * @property-read \App\Models\Tenant\Professional|null $grantor
- * @property-read \App\Models\Tenant\Patient|null $patient
+ * @property-read Professional|null $grantee
+ * @property-read Professional|null $grantor
+ * @property-read Patient|null $patient
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ProfessionalDelegation newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ProfessionalDelegation newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ProfessionalDelegation query()

@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property array<array-key, mixed>|null $payload
  * @property \Carbon\CarbonImmutable|null $created_at
  * @property \Carbon\CarbonImmutable|null $updated_at
- * @property-read \App\Models\Central\Tenant|null $tenant
+ * @property-read Tenant|null $tenant
  * @method static \Illuminate\Database\Eloquent\Builder<static>|CentralAuditLog newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|CentralAuditLog newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|CentralAuditLog query()

@@ -9,8 +9,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * @property-read \App\Models\Tenant\Appointment|null $appointment
- * @property-read \App\Models\Tenant\PatientPackage|null $patientPackage
+ * @property-read Appointment|null $appointment
+ * @property-read PatientPackage|null $patientPackage
  * @method static \Illuminate\Database\Eloquent\Builder<static>|PatientCreditLedger newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|PatientCreditLedger newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|PatientCreditLedger query()

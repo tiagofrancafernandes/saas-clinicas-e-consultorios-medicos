@@ -4,6 +4,11 @@ const apiBase = (process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:8000').re
 
 export default defineNuxtConfig({
     compatibilityDate: '2025-07-15',
+    app: {
+        head: {
+            link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+        },
+    },
     devServer: {
         host: true,
         port: 3000,

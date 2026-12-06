@@ -42,14 +42,19 @@ function formatCpfInput(value: string | number): void {
 function formatPhoneInput(value: string | number): void {
     const digits = String(value).replace(/\D/g, '').slice(0, 11);
     if (digits.length <= 10) {
-        phone.value = digits
-            .replace(/^(\d{2})(\d)/, '($1) $2')
-            .replace(/(\d{4})(\d)/, '$1-$2');
+        phone.value = digits.replace(/^(\d{2})(\d)/, '($1) $2').replace(/(\d{4})(\d)/, '$1-$2');
     } else {
-        phone.value = digits
-            .replace(/^(\d{2})(\d)/, '($1) $2')
-            .replace(/(\d{5})(\d)/, '$1-$2');
+        phone.value = digits.replace(/^(\d{2})(\d)/, '($1) $2').replace(/(\d{5})(\d)/, '$1-$2');
     }
+}
+
+function loginUsingWhatsApp(): void {
+    if (!whatsappOtpEnabled.value) {
+        return;
+    }
+
+    loginMode.value = 'cpf';
+    cpfMethod.value = 'whatsapp';
 }
 
 function normalizePhoneWithDdi(raw: string): string {
@@ -120,8 +125,16 @@ async function handleLoginWithOtp(): Promise<void> {
             },
         });
 
-        if (res?.access_token && import.meta.client) {
-            localStorage.setItem('sanctum.token.cookie', res.access_token);
+        if (res?.access_token) {
+            const nuxtApp = useNuxtApp();
+            const appConfig = useSanctumAppConfig();
+            if (appConfig.tokenStorage?.set) {
+                await appConfig.tokenStorage.set(nuxtApp, res.access_token);
+            } else {
+                const sanctumConfig = useSanctumConfig();
+                const tokenCookie = useCookie<string | null>(sanctumConfig.token?.storageKey || 'sanctum.token.cookie');
+                tokenCookie.value = res.access_token;
+            }
         }
 
         await refreshIdentity();
@@ -238,16 +251,26 @@ async function handleRecoveryResetWhatsapp(): Promise<void> {
             <button
                 type="button"
                 class="rounded-md py-1.5 text-xs font-medium transition-colors"
-                :class="loginMode === 'email' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
-                @click="loginMode = 'email'; errorMessage = ''"
+                :class="
+                    loginMode === 'email' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                "
+                @click="
+                    loginMode = 'email';
+                    errorMessage = '';
+                "
             >
                 E-mail
             </button>
             <button
                 type="button"
                 class="rounded-md py-1.5 text-xs font-medium transition-colors"
-                :class="loginMode === 'cpf' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
-                @click="loginMode = 'cpf'; errorMessage = ''"
+                :class="
+                    loginMode === 'cpf' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                "
+                @click="
+                    loginMode = 'cpf';
+                    errorMessage = '';
+                "
             >
                 Entrar com CPF
             </button>
@@ -267,7 +290,10 @@ async function handleRecoveryResetWhatsapp(): Promise<void> {
                 <button
                     type="button"
                     class="text-xs text-sky-600 hover:text-sky-700 font-medium"
-                    @click="recoveryMode = false; errorMessage = ''"
+                    @click="
+                        recoveryMode = false;
+                        errorMessage = '';
+                    "
                 >
                     Voltar ao login
                 </button>
@@ -277,8 +303,15 @@ async function handleRecoveryResetWhatsapp(): Promise<void> {
                 <button
                     type="button"
                     class="flex-1 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors"
-                    :class="recoveryMethod === 'email' ? 'border-sky-600 bg-sky-50 text-sky-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'"
-                    @click="recoveryMethod = 'email'; errorMessage = ''"
+                    :class="
+                        recoveryMethod === 'email'
+                            ? 'border-sky-600 bg-sky-50 text-sky-700'
+                            : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                    "
+                    @click="
+                        recoveryMethod = 'email';
+                        errorMessage = '';
+                    "
                 >
                     Por E-mail
                 </button>
@@ -286,8 +319,15 @@ async function handleRecoveryResetWhatsapp(): Promise<void> {
                     v-if="whatsappOtpEnabled"
                     type="button"
                     class="flex-1 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors"
-                    :class="recoveryMethod === 'whatsapp' ? 'border-sky-600 bg-sky-50 text-sky-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'"
-                    @click="recoveryMethod = 'whatsapp'; errorMessage = ''"
+                    :class="
+                        recoveryMethod === 'whatsapp'
+                            ? 'border-sky-600 bg-sky-50 text-sky-700'
+                            : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                    "
+                    @click="
+                        recoveryMethod = 'whatsapp';
+                        errorMessage = '';
+                    "
                 >
                     Por WhatsApp
                 </button>
@@ -352,7 +392,12 @@ async function handleRecoveryResetWhatsapp(): Promise<void> {
                         </div>
                     </div>
 
-                    <UiButton type="submit" class="w-full" :loading="recoveryLoading" icon="heroicons:chat-bubble-left-ellipsis">
+                    <UiButton
+                        type="submit"
+                        class="w-full"
+                        :loading="recoveryLoading"
+                        icon="heroicons:chat-bubble-left-ellipsis"
+                    >
                         Enviar código no WhatsApp
                     </UiButton>
                 </form>
@@ -418,6 +463,18 @@ async function handleRecoveryResetWhatsapp(): Promise<void> {
                 Entrar no portal
             </UiButton>
 
+            <UiButton
+                v-if="whatsappOtpEnabled"
+                type="button"
+                variant="success"
+                class="w-full"
+                :loading="loading"
+                icon="tabler:brand-whatsapp"
+                @click.prevent="loginUsingWhatsApp"
+            >
+                Entrar com WhatsApp
+            </UiButton>
+
             <button
                 type="button"
                 class="w-full text-center text-xs text-sky-600 hover:text-sky-700 font-medium"
@@ -443,8 +500,15 @@ async function handleRecoveryResetWhatsapp(): Promise<void> {
                 <button
                     type="button"
                     class="flex-1 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors"
-                    :class="cpfMethod === 'password' ? 'border-sky-600 bg-sky-50 text-sky-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'"
-                    @click="cpfMethod = 'password'; errorMessage = ''"
+                    :class="
+                        cpfMethod === 'password'
+                            ? 'border-sky-600 bg-sky-50 text-sky-700'
+                            : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                    "
+                    @click="
+                        cpfMethod = 'password';
+                        errorMessage = '';
+                    "
                 >
                     Usar senha
                 </button>
@@ -452,8 +516,15 @@ async function handleRecoveryResetWhatsapp(): Promise<void> {
                     v-if="whatsappOtpEnabled"
                     type="button"
                     class="flex-1 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors"
-                    :class="cpfMethod === 'whatsapp' ? 'border-sky-600 bg-sky-50 text-sky-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'"
-                    @click="cpfMethod = 'whatsapp'; errorMessage = ''"
+                    :class="
+                        cpfMethod === 'whatsapp'
+                            ? 'border-sky-600 bg-sky-50 text-sky-700'
+                            : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                    "
+                    @click="
+                        cpfMethod = 'whatsapp';
+                        errorMessage = '';
+                    "
                 >
                     Código no WhatsApp
                 </button>
@@ -503,7 +574,13 @@ async function handleRecoveryResetWhatsapp(): Promise<void> {
                         </div>
                     </div>
 
-                    <UiButton type="submit" class="w-full" :loading="otpLoading" icon="heroicons:chat-bubble-left-ellipsis">
+                    <UiButton
+                        type="submit"
+                        variant="success"
+                        class="w-full"
+                        :loading="otpLoading"
+                        icon="tabler:brand-whatsapp"
+                    >
                         Receber código no WhatsApp
                     </UiButton>
                 </form>
@@ -519,14 +596,22 @@ async function handleRecoveryResetWhatsapp(): Promise<void> {
                         required
                     />
 
-                    <UiButton type="submit" class="w-full" :loading="otpLoading" icon="heroicons:arrow-right-end-on-rectangle">
+                    <UiButton
+                        type="submit"
+                        class="w-full"
+                        :loading="otpLoading"
+                        icon="heroicons:arrow-right-end-on-rectangle"
+                    >
                         Entrar com código
                     </UiButton>
 
                     <button
                         type="button"
                         class="w-full text-center text-xs text-slate-500 hover:text-slate-700"
-                        @click="otpSent = false; otpCode = ''"
+                        @click="
+                            otpSent = false;
+                            otpCode = '';
+                        "
                     >
                         Reenviar ou alterar telefone
                     </button>

@@ -71,14 +71,17 @@ const selectedRoleDefaultPerms = computed<string[]>(() => {
     return found?.default_permissions ?? selectedUser.value?.role_permissions ?? [];
 });
 
+const loading = ref(true);
+
 async function loadUsersAndCatalog(): Promise<void> {
     if (!auth.tenantId) return;
+    loading.value = true;
     try {
         const [usersRes, catalogRes] = await Promise.all([
             apiRequest<{ data: ClinicUserRecord[] }>('/api/tenant/users', { tenantId: auth.tenantId }),
             apiRequest<{ permissions: string[]; roles: Array<{ name: string; default_permissions: string[] }> }>(
                 '/api/tenant/permissions',
-                { tenantId: auth.tenantId },
+                { tenantId: auth.tenantId }
             ),
         ]);
         users.value = usersRes.data;
@@ -86,6 +89,8 @@ async function loadUsersAndCatalog(): Promise<void> {
         rolesCatalog.value = catalogRes.roles;
     } catch {
         toast.error('Não foi possível carregar usuários e permissões.');
+    } finally {
+        loading.value = false;
     }
 }
 
@@ -94,7 +99,7 @@ watch(
     (id) => {
         if (id) loadUsersAndCatalog();
     },
-    { immediate: true },
+    { immediate: true }
 );
 
 async function handleCreateUser(): Promise<void> {
@@ -108,14 +113,23 @@ async function handleCreateUser(): Promise<void> {
                 email: newUser.value.email,
                 password: newUser.value.password,
                 role: newUser.value.role,
-                specialty: newUser.value.role === 'PROFESSIONAL' ? (newUser.value.specialty || undefined) : undefined,
-                license_number: newUser.value.role === 'PROFESSIONAL' ? (newUser.value.license_number || undefined) : undefined,
+                specialty: newUser.value.role === 'PROFESSIONAL' ? newUser.value.specialty || undefined : undefined,
+                license_number:
+                    newUser.value.role === 'PROFESSIONAL' ? newUser.value.license_number || undefined : undefined,
                 extra_permissions: newUser.value.extra_permissions,
             },
         });
         toast.success('Usuário criado com papel e permissões definidos.');
         createModalOpen.value = false;
-        newUser.value = { name: '', email: '', password: '', role: 'RECEPTIONIST', specialty: '', license_number: '', extra_permissions: [] };
+        newUser.value = {
+            name: '',
+            email: '',
+            password: '',
+            role: 'RECEPTIONIST',
+            specialty: '',
+            license_number: '',
+            extra_permissions: [],
+        };
         await loadUsersAndCatalog();
     } catch (err: any) {
         toast.error(err?.data?.message || 'Erro ao criar usuário.');
@@ -158,8 +172,9 @@ async function handleUpdateUser(): Promise<void> {
                 name: editForm.value.name,
                 email: editForm.value.email,
                 role: editForm.value.role,
-                specialty: editForm.value.role === 'PROFESSIONAL' ? (editForm.value.specialty || undefined) : undefined,
-                license_number: editForm.value.role === 'PROFESSIONAL' ? (editForm.value.license_number || undefined) : undefined,
+                specialty: editForm.value.role === 'PROFESSIONAL' ? editForm.value.specialty || undefined : undefined,
+                license_number:
+                    editForm.value.role === 'PROFESSIONAL' ? editForm.value.license_number || undefined : undefined,
             },
         });
         toast.success('Dados do usuário atualizados com sucesso.');
@@ -258,6 +273,7 @@ async function confirmToggleActive(): Promise<void> {
         </template>
 
         <TableDataTable
+            :loading="loading"
             :columns="columns"
             :records="table.paginatedRecords.value"
             :total-count="table.filteredRecords.value.length"
@@ -298,7 +314,10 @@ async function confirmToggleActive(): Promise<void> {
                     </span>
                 </td>
                 <td class="px-4 py-2.5">
-                    <span v-if="record.extra_permissions.length > 0" class="rounded bg-emerald-50 px-2 py-0.5 text-[10px] text-emerald-700">
+                    <span
+                        v-if="record.extra_permissions.length > 0"
+                        class="rounded bg-emerald-50 px-2 py-0.5 text-[10px] text-emerald-700"
+                    >
                         +{{ record.extra_permissions.length }} extra(s)
                     </span>
                     <span v-else class="text-[11px] text-gray-400">Somente papel base</span>
@@ -347,7 +366,11 @@ async function confirmToggleActive(): Promise<void> {
                         type="button"
                         :title="record.is_active ? 'Inativar usuário' : 'Reativar usuário'"
                         class="inline-flex size-7 items-center justify-center rounded border border-gray-200 text-gray-500"
-                        :class="record.is_active ? 'hover:bg-rose-50 hover:text-rose-600' : 'hover:bg-emerald-50 hover:text-emerald-600'"
+                        :class="
+                            record.is_active
+                                ? 'hover:bg-rose-50 hover:text-rose-600'
+                                : 'hover:bg-emerald-50 hover:text-emerald-600'
+                        "
                         @click="toggleConfirmTarget = record"
                     >
                         <Icon :name="record.is_active ? 'lucide:user-x' : 'lucide:user-check'" class="size-3.5" />
@@ -389,7 +412,8 @@ async function confirmToggleActive(): Promise<void> {
             <div v-if="selectedUser.professional" class="rounded border border-teal-100 bg-teal-50/50 p-3">
                 <div class="text-[11px] font-medium text-gray-700">Perfil Profissional Vinculado</div>
                 <div class="mt-1 text-[11px] text-gray-600">
-                    Especialidade: {{ selectedUser.professional.specialty }} · Registro: {{ selectedUser.professional.license_number }}
+                    Especialidade: {{ selectedUser.professional.specialty }} · Registro:
+                    {{ selectedUser.professional.license_number }}
                 </div>
             </div>
 
@@ -414,7 +438,11 @@ async function confirmToggleActive(): Promise<void> {
             </div>
 
             <div class="flex justify-end border-t border-gray-100 pt-3">
-                <button type="button" class="h-7 rounded border border-gray-200 px-2.5 text-[11px] text-gray-600" @click="detailsModalOpen = false">
+                <button
+                    type="button"
+                    class="h-7 rounded border border-gray-200 px-2.5 text-[11px] text-gray-600"
+                    @click="detailsModalOpen = false"
+                >
                     Fechar
                 </button>
             </div>
@@ -426,71 +454,146 @@ async function confirmToggleActive(): Promise<void> {
         <form class="space-y-3 text-[12px]" @submit.prevent="handleCreateUser">
             <div>
                 <label class="mb-1 block text-[11px] text-gray-600">Nome</label>
-                <input v-model="newUser.name" type="text" required class="h-8 w-full rounded border border-gray-200 px-2.5 text-[12px]" />
+                <input
+                    v-model="newUser.name"
+                    type="text"
+                    required
+                    class="h-8 w-full rounded border border-gray-200 px-2.5 text-[12px]"
+                />
             </div>
             <div>
                 <label class="mb-1 block text-[11px] text-gray-600">E-mail</label>
-                <input v-model="newUser.email" type="email" required class="h-8 w-full rounded border border-gray-200 px-2.5 text-[12px]" />
+                <input
+                    v-model="newUser.email"
+                    type="email"
+                    required
+                    class="h-8 w-full rounded border border-gray-200 px-2.5 text-[12px]"
+                />
             </div>
             <div class="grid grid-cols-2 gap-2">
                 <div>
                     <label class="mb-1 block text-[11px] text-gray-600">Senha</label>
-                    <input v-model="newUser.password" type="password" required class="h-8 w-full rounded border border-gray-200 px-2.5 text-[12px]" />
+                    <input
+                        v-model="newUser.password"
+                        type="password"
+                        required
+                        class="h-8 w-full rounded border border-gray-200 px-2.5 text-[12px]"
+                    />
                 </div>
                 <div>
                     <label class="mb-1 block text-[11px] text-gray-600">Papel Base</label>
-                    <select v-model="newUser.role" class="h-8 w-full rounded border border-gray-200 bg-white px-2 text-[12px]">
+                    <select
+                        v-model="newUser.role"
+                        class="h-8 w-full rounded border border-gray-200 bg-white px-2 text-[12px]"
+                    >
                         <option v-for="r in rolesCatalog" :key="r.name" :value="r.name">{{ r.name }}</option>
                     </select>
                 </div>
             </div>
-            <div v-if="newUser.role === 'PROFESSIONAL'" class="grid grid-cols-2 gap-2 rounded border border-gray-200 bg-gray-50 p-2.5">
+            <div
+                v-if="newUser.role === 'PROFESSIONAL'"
+                class="grid grid-cols-2 gap-2 rounded border border-gray-200 bg-gray-50 p-2.5"
+            >
                 <div>
                     <label class="mb-1 block text-[10px] text-gray-500">Especialidade</label>
-                    <input v-model="newUser.specialty" type="text" placeholder="Ex: Psicologia" class="h-8 w-full rounded border border-gray-200 bg-white px-2 text-[12px]" />
+                    <input
+                        v-model="newUser.specialty"
+                        type="text"
+                        placeholder="Ex: Psicologia"
+                        class="h-8 w-full rounded border border-gray-200 bg-white px-2 text-[12px]"
+                    />
                 </div>
                 <div>
                     <label class="mb-1 block text-[10px] text-gray-500">Registro (CRM/CRP)</label>
-                    <input v-model="newUser.license_number" type="text" placeholder="Ex: CRM/SP 12345" class="h-8 w-full rounded border border-gray-200 bg-white px-2 text-[12px]" />
+                    <input
+                        v-model="newUser.license_number"
+                        type="text"
+                        placeholder="Ex: CRM/SP 12345"
+                        class="h-8 w-full rounded border border-gray-200 bg-white px-2 text-[12px]"
+                    />
                 </div>
             </div>
             <div class="flex justify-end gap-2 border-t border-gray-100 pt-3">
-                <button type="button" class="h-7 rounded border border-gray-200 px-2.5 text-[11px] text-gray-600" @click="createModalOpen = false">Cancelar</button>
-                <button type="submit" class="h-7 rounded bg-teal-600 px-3 text-[11px] text-white hover:bg-teal-700">Criar usuário</button>
+                <button
+                    type="button"
+                    class="h-7 rounded border border-gray-200 px-2.5 text-[11px] text-gray-600"
+                    @click="createModalOpen = false"
+                >
+                    Cancelar
+                </button>
+                <button type="submit" class="h-7 rounded bg-teal-600 px-3 text-[11px] text-white hover:bg-teal-700">
+                    Criar usuário
+                </button>
             </div>
         </form>
     </UiModal>
 
     <!-- Edit User Modal -->
-    <UiModal :open="editModalOpen" :title="`Editar Usuário: ${selectedUser?.name ?? ''}`" @close="editModalOpen = false">
+    <UiModal
+        :open="editModalOpen"
+        :title="`Editar Usuário: ${selectedUser?.name ?? ''}`"
+        @close="editModalOpen = false"
+    >
         <form class="space-y-3 text-[12px]" @submit.prevent="handleUpdateUser">
             <div>
                 <label class="mb-1 block text-[11px] text-gray-600">Nome</label>
-                <input v-model="editForm.name" type="text" required class="h-8 w-full rounded border border-gray-200 px-2.5 text-[12px]" />
+                <input
+                    v-model="editForm.name"
+                    type="text"
+                    required
+                    class="h-8 w-full rounded border border-gray-200 px-2.5 text-[12px]"
+                />
             </div>
             <div>
                 <label class="mb-1 block text-[11px] text-gray-600">E-mail</label>
-                <input v-model="editForm.email" type="email" required class="h-8 w-full rounded border border-gray-200 px-2.5 text-[12px]" />
+                <input
+                    v-model="editForm.email"
+                    type="email"
+                    required
+                    class="h-8 w-full rounded border border-gray-200 px-2.5 text-[12px]"
+                />
             </div>
             <div>
                 <label class="mb-1 block text-[11px] text-gray-600">Papel Base</label>
-                <select v-model="editForm.role" class="h-8 w-full rounded border border-gray-200 bg-white px-2 text-[12px]">
+                <select
+                    v-model="editForm.role"
+                    class="h-8 w-full rounded border border-gray-200 bg-white px-2 text-[12px]"
+                >
                     <option v-for="r in rolesCatalog" :key="r.name" :value="r.name">{{ r.name }}</option>
                 </select>
             </div>
-            <div v-if="editForm.role === 'PROFESSIONAL'" class="grid grid-cols-2 gap-2 rounded border border-gray-200 bg-gray-50 p-2.5">
+            <div
+                v-if="editForm.role === 'PROFESSIONAL'"
+                class="grid grid-cols-2 gap-2 rounded border border-gray-200 bg-gray-50 p-2.5"
+            >
                 <div>
                     <label class="mb-1 block text-[10px] text-gray-500">Especialidade</label>
-                    <input v-model="editForm.specialty" type="text" class="h-8 w-full rounded border border-gray-200 bg-white px-2 text-[12px]" />
+                    <input
+                        v-model="editForm.specialty"
+                        type="text"
+                        class="h-8 w-full rounded border border-gray-200 bg-white px-2 text-[12px]"
+                    />
                 </div>
                 <div>
                     <label class="mb-1 block text-[10px] text-gray-500">Registro (CRM/CRP)</label>
-                    <input v-model="editForm.license_number" type="text" class="h-8 w-full rounded border border-gray-200 bg-white px-2 text-[12px]" />
+                    <input
+                        v-model="editForm.license_number"
+                        type="text"
+                        class="h-8 w-full rounded border border-gray-200 bg-white px-2 text-[12px]"
+                    />
                 </div>
             </div>
             <div class="flex justify-end gap-2 border-t border-gray-100 pt-3">
-                <button type="button" class="h-7 rounded border border-gray-200 px-2.5 text-[11px] text-gray-600" @click="editModalOpen = false">Cancelar</button>
-                <button type="submit" class="h-7 rounded bg-teal-600 px-3 text-[11px] text-white hover:bg-teal-700">Salvar alterações</button>
+                <button
+                    type="button"
+                    class="h-7 rounded border border-gray-200 px-2.5 text-[11px] text-gray-600"
+                    @click="editModalOpen = false"
+                >
+                    Cancelar
+                </button>
+                <button type="submit" class="h-7 rounded bg-teal-600 px-3 text-[11px] text-white hover:bg-teal-700">
+                    Salvar alterações
+                </button>
             </div>
         </form>
     </UiModal>
@@ -505,7 +608,10 @@ async function confirmToggleActive(): Promise<void> {
         <div v-if="selectedUser" class="space-y-3 text-[12px]">
             <div>
                 <label class="mb-1 block text-[11px] text-gray-600">Papel Base</label>
-                <select v-model="editingRole" class="h-8 w-full rounded border border-gray-200 bg-white px-2 text-[12px]">
+                <select
+                    v-model="editingRole"
+                    class="h-8 w-full rounded border border-gray-200 bg-white px-2 text-[12px]"
+                >
                     <option v-for="r in rolesCatalog" :key="r.name" :value="r.name">{{ r.name }}</option>
                 </select>
             </div>
@@ -526,14 +632,30 @@ async function confirmToggleActive(): Promise<void> {
                         />
                         <span class="font-mono text-[11px] text-gray-800">{{ perm }}</span>
                     </div>
-                    <span v-if="selectedRoleDefaultPerms.includes(perm)" class="text-[10px] text-gray-400">Do papel</span>
-                    <span v-else-if="editingExtras.includes(perm)" class="text-[10px] text-emerald-600">Extra individual</span>
+                    <span v-if="selectedRoleDefaultPerms.includes(perm)" class="text-[10px] text-gray-400">
+                        Do papel
+                    </span>
+                    <span v-else-if="editingExtras.includes(perm)" class="text-[10px] text-emerald-600">
+                        Extra individual
+                    </span>
                 </label>
             </div>
 
             <div class="flex justify-end gap-2 border-t border-gray-100 pt-3">
-                <button type="button" class="h-7 rounded border border-gray-200 px-2.5 text-[11px] text-gray-600" @click="permsModalOpen = false">Cancelar</button>
-                <button type="button" class="h-7 rounded bg-teal-600 px-3 text-[11px] text-white hover:bg-teal-700" @click="saveUserPermissions">Salvar permissões</button>
+                <button
+                    type="button"
+                    class="h-7 rounded border border-gray-200 px-2.5 text-[11px] text-gray-600"
+                    @click="permsModalOpen = false"
+                >
+                    Cancelar
+                </button>
+                <button
+                    type="button"
+                    class="h-7 rounded bg-teal-600 px-3 text-[11px] text-white hover:bg-teal-700"
+                    @click="saveUserPermissions"
+                >
+                    Salvar permissões
+                </button>
             </div>
         </div>
     </UiModal>

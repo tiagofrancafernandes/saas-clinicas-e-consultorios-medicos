@@ -9,8 +9,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * @property-read \App\Models\Tenant\HealthInsurance|null $healthInsurance
- * @property-read \App\Models\Tenant\Professional|null $professional
+ * @property-read HealthInsurance|null $healthInsurance
+ * @property-read Professional|null $professional
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ProfessionalInsurance newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ProfessionalInsurance newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ProfessionalInsurance query()
