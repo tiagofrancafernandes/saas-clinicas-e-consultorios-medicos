@@ -164,7 +164,7 @@ async function confirmDelete(): Promise<void> {
     <div class="rounded border border-gray-200 bg-white p-4">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-                <h2 class="text-[13px] font-normal text-gray-900">Arquivos &amp; Exames</h2>
+                <h2 class="text-[13px] font-normal text-gray-900">Arquivos e Exames</h2>
                 <p class="text-[11px] text-gray-400">Exames, receitas, digitalizações e laudos anexados ao paciente.</p>
             </div>
             <button

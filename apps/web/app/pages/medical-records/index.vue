@@ -176,7 +176,7 @@ function formatDateTime(iso?: string | null): string {
     <div class="space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-                <h1 class="text-[18px] font-normal text-gray-900">Prontuário &amp; Evoluções</h1>
+                <h1 class="text-[18px] font-normal text-gray-900">Prontuário e Evoluções</h1>
                 <p class="text-[12px] text-gray-500">
                     Registros clínicos com rascunho durante o atendimento, auto-save e finalização imutável com adendos.
                 </p>

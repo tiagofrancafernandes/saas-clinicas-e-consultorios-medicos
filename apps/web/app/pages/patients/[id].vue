@@ -405,7 +405,7 @@ onMounted(loadPatient);
         <!-- Tab: SOAP Medical Records -->
         <div v-else-if="activeTab === 'records'" class="rounded border border-gray-200 bg-white p-4">
             <div class="mb-3 flex items-center justify-between gap-2">
-                <h2 class="text-[13px] font-normal text-gray-900">Prontuário &amp; Evoluções</h2>
+                <h2 class="text-[13px] font-normal text-gray-900">Prontuário e Evoluções</h2>
                 <button
                     v-if="auth.can('medical_records.create')"
                     type="button"
