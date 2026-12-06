@@ -170,6 +170,8 @@ Route::prefix('api/tenant')->middleware([
             ->middleware('permission:' . PermissionName::PATIENTS_VIEW->value);
         Route::put('/patients/{patientId}', [PatientController::class, 'update'])
             ->middleware('permission:' . PermissionName::PATIENTS_UPDATE->value);
+        Route::post('/patients/{patientId}/link-user', [PatientController::class, 'linkPortalUser'])
+            ->middleware('permission:' . PermissionName::PATIENTS_UPDATE->value);
         Route::post('/patients/{patientId}/internal-note/reveal', [PatientController::class, 'revealInternalNote'])
             ->middleware('permission:' . PermissionName::PATIENTS_VIEW->value);
         Route::put('/patients/{patientId}/internal-note', [PatientController::class, 'updateInternalNote'])

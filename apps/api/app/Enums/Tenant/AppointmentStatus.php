@@ -23,4 +23,17 @@ enum AppointmentStatus: string
     {
         return $this === static::COMPLETED;
     }
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::SCHEDULED => 'Agendado',
+            self::CONFIRMED => 'Confirmado',
+            self::ARRIVED => 'Chegou',
+            self::IN_CONSULTATION => 'Em consulta',
+            self::COMPLETED => 'Concluído',
+            self::CANCELLED => 'Cancelado',
+            self::NO_SHOW => 'Não compareceu',
+        };
+    }
 }

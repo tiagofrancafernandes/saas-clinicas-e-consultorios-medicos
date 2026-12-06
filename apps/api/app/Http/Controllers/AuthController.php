@@ -18,11 +18,21 @@ final class AuthController
     public function login(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'email' => ['required', 'email'],
+            'email' => ['required', 'string', 'max:150'],
             'password' => ['required', 'string'],
         ]);
 
-        $user = User::query()->where('email', $validated['email'])->first();
+        $identifier = trim($validated['email']);
+
+        if (! str_contains($identifier, '@')) {
+            $digits = (string) preg_replace('/\D+/', '', $identifier);
+
+            if (strlen($digits) === 11) {
+                $identifier = "{$digits}@id.domain.com";
+            }
+        }
+
+        $user = User::query()->where('email', strtolower($identifier))->first();
 
         if ($user === null || ! Hash::check($validated['password'], $user->password)) {
             return new JsonResponse([

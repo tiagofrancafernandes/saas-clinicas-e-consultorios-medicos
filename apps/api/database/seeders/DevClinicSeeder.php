@@ -28,6 +28,7 @@ use App\Models\Tenant\Professional;
 use App\Models\Tenant\ProfessionalAvailability;
 use App\Models\Tenant\WaitlistEntry;
 use App\Models\User;
+use App\Services\Patient\PatientUserLinker;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
@@ -411,7 +412,7 @@ final class DevClinicSeeder extends Seeder
                 'professional_id' => $drJamesWilson->id,
                 'appointment_type_id' => $firstConsultation->id,
                 'preferred_date' => $tomorrow->format('Y-m-d'),
-                'preferred_shift' => 'AFTERNOON',
+                'preferred_shift' => \App\Enums\Tenant\WaitlistShift::AFTERNOON->value,
                 'status' => 'WAITING',
             ]);
 
@@ -421,7 +422,7 @@ final class DevClinicSeeder extends Seeder
                 'professional_id' => $drJamesWilson->id,
                 'appointment_type_id' => $followUp->id,
                 'preferred_date' => $tomorrow->addDay()->format('Y-m-d'),
-                'preferred_shift' => 'MORNING',
+                'preferred_shift' => \App\Enums\Tenant\WaitlistShift::MORNING->value,
                 'status' => 'NOTIFIED',
             ]);
 
@@ -431,7 +432,7 @@ final class DevClinicSeeder extends Seeder
                 'professional_id' => $drHouse->id,
                 'appointment_type_id' => $firstConsultation->id,
                 'preferred_date' => $tomorrow->addDays(2)->format('Y-m-d'),
-                'preferred_shift' => 'ANY',
+                'preferred_shift' => \App\Enums\Tenant\WaitlistShift::ANY->value,
                 'status' => 'WAITING',
             ]);
         });
@@ -463,21 +464,6 @@ final class DevClinicSeeder extends Seeder
 
     private function ensurePatientUser(Patient $patient, string $tenantId): void
     {
-        if (! $patient->email) {
-            return;
-        }
-
-        $user = User::query()->updateOrCreate(
-            ['email' => $patient->email],
-            [
-                'name' => $patient->name,
-                'password' => 'password',
-                'tenant_id' => $tenantId,
-                'is_active' => true,
-                'email_verified_at' => now(),
-            ]
-        );
-
-        $user->syncRoles([UserRole::PATIENT->value]);
+        PatientUserLinker::link($patient, $tenantId, 'password');
     }
 }

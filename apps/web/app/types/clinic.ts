@@ -8,13 +8,32 @@ export interface PatientRecord {
     created_at: string;
 }
 
+export type AppointmentStatus =
+    | 'SCHEDULED'
+    | 'CONFIRMED'
+    | 'ARRIVED'
+    | 'IN_CONSULTATION'
+    | 'COMPLETED'
+    | 'CANCELLED'
+    | 'NO_SHOW';
+
+export const APPOINTMENT_STATUS_LABELS: Record<AppointmentStatus, string> = {
+    SCHEDULED: 'Agendado',
+    CONFIRMED: 'Confirmado',
+    ARRIVED: 'Chegou',
+    IN_CONSULTATION: 'Em consulta',
+    COMPLETED: 'Concluído',
+    CANCELLED: 'Cancelado',
+    NO_SHOW: 'Não compareceu',
+};
+
 export interface AppointmentRecord {
     id: string;
     patient_name: string;
     professional_name: string;
     room_name: string;
     scheduled_at: string;
-    status: 'SCHEDULED' | 'CONFIRMED' | 'IN_CONSULTATION' | 'COMPLETED' | 'CANCELLED';
+    status: AppointmentStatus;
     billing_type: 'Private' | 'Insurance' | 'Package';
 }
 
@@ -27,13 +46,29 @@ export interface MedicalRecordItem {
     created_at: string;
 }
 
+export type WaitlistShift = 'MORNING' | 'AFTERNOON' | 'ANY';
+
+export const WAITLIST_SHIFT_LABELS: Record<WaitlistShift, string> = {
+    MORNING: 'Manhã',
+    AFTERNOON: 'Tarde',
+    ANY: 'Qualquer',
+};
+
+export type WaitlistStatus = 'WAITING' | 'NOTIFIED' | 'BOOKED';
+
+export const WAITLIST_STATUS_LABELS: Record<WaitlistStatus, string> = {
+    WAITING: 'Aguardando',
+    NOTIFIED: 'Notificado',
+    BOOKED: 'Agendado',
+};
+
 export interface WaitlistItem {
     id: string;
     patient_name: string;
     phone: string;
-    preferred_shift: 'MORNING' | 'AFTERNOON' | 'ANY';
+    preferred_shift: WaitlistShift;
     specialty: string;
-    status: 'WAITING' | 'NOTIFIED' | 'BOOKED';
+    status: WaitlistStatus;
     created_at: string;
 }
 

@@ -8,10 +8,14 @@ use App\Enums\Central\PermissionName;
 use App\Models\Tenant\MedicalRecord;
 use App\Models\Tenant\Patient;
 use App\Models\User;
+use App\Rules\ValidCpf;
+use App\Services\Patient\PatientUserLinkService;
+use App\Services\Patient\PatientUserLinker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 final class PatientController
@@ -85,26 +89,37 @@ final class PatientController
             'name' => ['required', 'string', 'max:150'],
             'phone' => ['required', 'string', 'max:32'],
             'email' => ['nullable', 'email', 'max:150'],
-            'tax_id' => ['nullable', 'string', 'max:32'],
+            'tax_id' => ['required', 'string', 'max:18', new ValidCpf()],
             'birth_date' => ['nullable', 'date'],
             'whatsapp_verified' => ['sometimes', 'boolean'],
         ]);
+
+        $normalizedCpf = ValidCpf::normalize($validated['tax_id']);
+
+        if (Patient::query()->where('tax_id', $normalizedCpf)->exists()) {
+            throw ValidationException::withMessages([
+                'tax_id' => ['A patient with this CPF already exists in this clinic.'],
+            ]);
+        }
 
         $patient = Patient::create([
             'id' => (string) Str::uuid(),
             'name' => $validated['name'],
             'phone' => $validated['phone'],
             'email' => $validated['email'] ?? null,
-            'tax_id' => $validated['tax_id'] ?? null,
+            'tax_id' => $normalizedCpf,
             'birth_date' => $validated['birth_date'] ?? null,
             'metadata' => [
                 'whatsapp_verified' => (bool) ($validated['whatsapp_verified'] ?? false),
             ],
         ]);
 
+        PatientUserLinker::link($patient, (string) tenant('id'));
+        app(PatientUserLinkService::class)->linkOrCreateForPatient($patient, (string) tenant('id'));
+
         return new JsonResponse([
             'message' => 'Patient registered successfully.',
-            'data' => $patient,
+            'data' => $patient->fresh(),
         ], Response::HTTP_CREATED);
     }
 
@@ -125,7 +140,7 @@ final class PatientController
             'phone' => ['required', 'string', 'max:32'],
             'secondary_phone' => ['nullable', 'string', 'max:32'],
             'email' => ['nullable', 'email', 'max:150'],
-            'tax_id' => ['nullable', 'string', 'max:32'],
+            'tax_id' => ['required', 'string', 'max:18', new ValidCpf()],
             'birth_date' => ['nullable', 'date'],
             'gender' => ['nullable', 'string', 'in:M,F,UNINFORMED'],
             'address' => ['nullable', 'array'],
@@ -138,6 +153,14 @@ final class PatientController
             'address.state' => ['nullable', 'string', 'max:8'],
         ]);
 
+        $normalizedCpf = ValidCpf::normalize($validated['tax_id']);
+
+        if (Patient::query()->where('tax_id', $normalizedCpf)->where('id', '!=', $patient->id)->exists()) {
+            throw ValidationException::withMessages([
+                'tax_id' => ['A patient with this CPF already exists in this clinic.'],
+            ]);
+        }
+
         $metadata = is_array($patient->metadata) ? $patient->metadata : [];
         $metadata['secondary_phone'] = $validated['secondary_phone'] ?? null;
         $metadata['gender'] = $validated['gender'] ?? 'UNINFORMED';
@@ -147,13 +170,44 @@ final class PatientController
             'name' => $validated['name'],
             'phone' => $validated['phone'],
             'email' => $validated['email'] ?? null,
-            'tax_id' => $validated['tax_id'] ?? null,
+            'tax_id' => $normalizedCpf,
             'birth_date' => $validated['birth_date'] ?? null,
             'metadata' => $metadata,
         ]);
 
+        PatientUserLinker::link($patient, (string) tenant('id'));
+
+        $linkService = app(PatientUserLinkService::class);
+        $linkService->linkOrCreateForPatient($patient, (string) tenant('id'));
+        $linkService->syncEmailFromClinic($patient, $validated['email'] ?? null);
+        $linkService->syncPhoneFromClinic($patient, $validated['phone'] ?? null);
+
         return new JsonResponse([
             'message' => 'Patient updated successfully.',
+            'data' => $patient->fresh(),
+        ], Response::HTTP_OK);
+    }
+
+    public function linkPortalUser(string $patientId, PatientUserLinkService $linkService): JsonResponse
+    {
+        $patient = Patient::query()->find($patientId);
+
+        if ($patient === null) {
+            return new JsonResponse([
+                'message' => 'Patient not found.',
+            ], Response::HTTP_NOT_FOUND);
+        }
+
+        $user = $linkService->linkOrCreateForPatient($patient, (string) tenant('id'));
+
+        if ($user === null) {
+            return new JsonResponse([
+                'message' => 'Patient must have an email or valid CPF to link portal access.',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        return new JsonResponse([
+            'message' => 'Patient portal user linked successfully.',
             'data' => $patient->fresh(),
         ], Response::HTTP_OK);
     }

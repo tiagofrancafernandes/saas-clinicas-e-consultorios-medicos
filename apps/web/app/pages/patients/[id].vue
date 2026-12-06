@@ -204,6 +204,20 @@ function openExistingPatientRecord(rec: MedicalRecordApiItem): void {
     recordEditorOpen.value = true;
 }
 
+async function linkPortalUser(): Promise<void> {
+    if (!auth.tenantId || !patient.value) return;
+    try {
+        await apiRequest(`/api/tenant/patients/${patient.value.id}/link-user`, {
+            method: 'POST',
+            tenantId: auth.tenantId,
+        });
+        toast.success('Acesso ao portal vinculado com sucesso.');
+        await loadPatient();
+    } catch (err: any) {
+        toast.error(err?.data?.message || 'Não foi possível criar acesso ao portal.');
+    }
+}
+
 async function loadPatient(): Promise<void> {
     if (!auth.tenantId) return;
     loading.value = true;
@@ -323,6 +337,22 @@ onMounted(loadPatient);
                             <Icon :name="patient.metadata?.whatsapp_verified ? 'lucide:check-circle-2' : 'lucide:minus-circle'" class="size-3" />
                             {{ patient.metadata?.whatsapp_verified ? 'WhatsApp Verificado' : 'Não verificado' }}
                         </span>
+                        <span
+                            v-if="patient.user_id"
+                            class="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 text-[10px] text-blue-700"
+                        >
+                            <Icon name="lucide:user-check" class="size-3" />
+                            Portal vinculado
+                        </span>
+                        <button
+                            v-else-if="auth.can('patients.update')"
+                            type="button"
+                            class="inline-flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] text-blue-700 hover:bg-blue-100"
+                            @click="linkPortalUser"
+                        >
+                            <Icon name="lucide:user-plus" class="size-3" />
+                            Criar acesso ao portal
+                        </button>
                     </div>
                     <div class="mt-1.5 flex flex-wrap items-center gap-4 text-[11px] text-gray-500">
                         <span>Telefone: <strong class="font-normal text-gray-700">{{ patient.phone }}</strong></span>

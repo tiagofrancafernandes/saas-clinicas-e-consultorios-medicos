@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use App\Enums\Central\UserRole;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\PatientAuthOtpController;
+use App\Http\Controllers\PatientPasswordResetController;
+use App\Http\Controllers\PatientPortalController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Central\CentralUserManagementController;
 use App\Http\Controllers\Central\InboundWebhookController;
@@ -14,6 +17,11 @@ use Illuminate\Support\Facades\Route;
 // Authentication endpoints
 Route::prefix('auth')->group(function (): void {
     Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/forgot-password', [PatientPasswordResetController::class, 'forgotPassword']);
+    Route::post('/reset-password-whatsapp', [PatientPasswordResetController::class, 'resetWithWhatsAppCode']);
+    Route::get('/patient/options', [PatientAuthOtpController::class, 'options']);
+    Route::post('/patient/otp/request', [PatientAuthOtpController::class, 'requestOtp']);
+    Route::post('/patient/otp/login', [PatientAuthOtpController::class, 'loginWithOtp']);
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('/me', [AuthController::class, 'me']);
         Route::post('/profile', [ProfileController::class, 'update']);
@@ -21,6 +29,15 @@ Route::prefix('auth')->group(function (): void {
         Route::post('/logout', [AuthController::class, 'logout']);
     });
 });
+
+// Patient Portal multi-clinic routes
+Route::prefix('patient')
+    ->middleware(['auth:sanctum', 'role:' . UserRole::PATIENT->value])
+    ->group(function (): void {
+        Route::get('/clinics', [PatientPortalController::class, 'clinics']);
+        Route::get('/appointments', [PatientPortalController::class, 'appointments']);
+        Route::get('/documents', [PatientPortalController::class, 'documents']);
+    });
 
 // Super Admin Central routes
 Route::prefix('central')

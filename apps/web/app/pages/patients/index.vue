@@ -44,11 +44,21 @@ const targetDelete = ref<PatientRecord | null>(null);
 
 const form = ref({
     name: '',
+    taxId: '',
     phone: '',
     email: '',
     whatsappVerified: false,
     checkLabel: '',
 });
+
+function formatCpfInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const digits = input.value.replace(/\D/g, '').slice(0, 11);
+    form.value.taxId = digits
+        .replace(/(\d{3})(\d)/, '$1.$2')
+        .replace(/(\d{3})(\d)/, '$1.$2')
+        .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+}
 
 async function loadPatients(): Promise<void> {
     if (!auth.tenantId) return;
@@ -79,14 +89,36 @@ watch(
     { immediate: true },
 );
 
+function normalizePhoneWithDdi(raw: string): string {
+    const digits = raw.replace(/\D/g, '');
+    if (digits === '') return '';
+    return digits.startsWith('55') && digits.length >= 12 ? digits : `55${digits}`;
+}
+
+function formatPhoneInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const digits = input.value.replace(/\D/g, '').slice(0, 11);
+    if (digits.length <= 10) {
+        form.value.phone = digits
+            .replace(/^(\d{2})(\d)/, '($1) $2')
+            .replace(/(\d{4})(\d)/, '$1-$2');
+    } else {
+        form.value.phone = digits
+            .replace(/^(\d{2})(\d)/, '($1) $2')
+            .replace(/(\d{5})(\d)/, '$1-$2');
+    }
+    input.value = form.value.phone;
+}
+
 async function checkWhatsAppNumber(): Promise<void> {
     if (!whatsappStatusEnabled.value || !form.value.phone) return;
+    const fullPhone = normalizePhoneWithDdi(form.value.phone);
     try {
         const res = await apiRequest<{ exists: boolean }>('/api/tenant/whatsapp/check-number', {
             method: 'POST',
             token: auth.token,
             tenantId: auth.tenantId,
-            body: { phone: form.value.phone },
+            body: { phone: fullPhone },
         });
         form.value.whatsappVerified = res.exists;
         form.value.checkLabel = res.exists ? 'WhatsApp válido' : 'Número sem WhatsApp';
@@ -106,7 +138,8 @@ async function handleCreate(): Promise<void> {
             tenantId: auth.tenantId,
             body: {
                 name: form.value.name,
-                phone: form.value.phone,
+                tax_id: form.value.taxId,
+                phone: normalizePhoneWithDdi(form.value.phone),
                 email: form.value.email || null,
                 whatsapp_verified: form.value.whatsappVerified,
             },
@@ -234,12 +267,40 @@ function confirmDelete(): void {
             </div>
 
             <div>
+                <label class="mb-1 block text-[11px] text-gray-600">CPF</label>
+                <input
+                    :value="form.taxId"
+                    type="text"
+                    required
+                    maxlength="14"
+                    placeholder="000.000.000-00"
+                    class="h-8 w-full rounded border border-gray-200 px-2.5 text-[12px]"
+                    @input="formatCpfInput"
+                />
+            </div>
+
+            <div>
                 <label class="mb-1 block text-[11px] text-gray-600">Telefone / WhatsApp</label>
                 <div class="flex gap-2">
-                    <input v-model="form.phone" type="text" required placeholder="554198888999" class="h-8 flex-1 rounded border border-gray-200 px-2.5 text-[12px]" />
+                    <select
+                        disabled
+                        aria-label="Código do país"
+                        class="h-8 w-20 shrink-0 rounded border border-gray-200 bg-gray-100 px-2 text-[12px] text-gray-600 cursor-not-allowed"
+                    >
+                        <option value="55">+55</option>
+                    </select>
+                    <input
+                        :value="form.phone"
+                        type="text"
+                        required
+                        maxlength="15"
+                        placeholder="(41) 99999-8888"
+                        class="h-8 flex-1 rounded border border-gray-200 px-2.5 text-[12px]"
+                        @input="formatPhoneInput"
+                    />
                     <button
                         type="button"
-                        :disabled="!whatsappStatusEnabled || !form.phone"
+                        :disabled="!whatsappStatusEnabled || !form.value.phone"
                         class="h-8 rounded border border-gray-200 bg-gray-50 px-2.5 text-[11px] text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
                         @click="checkWhatsAppNumber"
                     >

@@ -2,7 +2,13 @@
 import { toast } from 'vue3-toastify';
 import { useDataTable } from '~/composables/useDataTable';
 import { useAuthStore } from '~/stores/auth';
-import type { WaitlistItem } from '~/types/clinic';
+import {
+    WAITLIST_SHIFT_LABELS,
+    WAITLIST_STATUS_LABELS,
+    type WaitlistItem,
+    type WaitlistShift,
+    type WaitlistStatus,
+} from '~/types/clinic';
 import type { FilterCondition, FilterField, TableColumn } from '~/types/table';
 import { apiRequest } from '~/utils/api';
 
@@ -29,21 +35,19 @@ const filterFields: FilterField[] = [
         key: 'preferred_shift',
         label: 'Turno',
         type: 'select',
-        options: [
-            { label: 'Manhã', value: 'MORNING' },
-            { label: 'Tarde', value: 'AFTERNOON' },
-            { label: 'Qualquer', value: 'ANY' },
-        ],
+        options: (Object.entries(WAITLIST_SHIFT_LABELS) as [WaitlistShift, string][]).map(([value, label]) => ({
+            label,
+            value,
+        })),
     },
     {
         key: 'status',
         label: 'Status',
         type: 'select',
-        options: [
-            { label: 'Aguardando', value: 'WAITING' },
-            { label: 'Notificado', value: 'NOTIFIED' },
-            { label: 'Agendado', value: 'BOOKED' },
-        ],
+        options: (Object.entries(WAITLIST_STATUS_LABELS) as [WaitlistStatus, string][]).map(([value, label]) => ({
+            label,
+            value,
+        })),
     },
     { key: 'created_at', label: 'Data de Entrada', type: 'date' },
 ];
@@ -167,10 +171,10 @@ function notifyCandidate(item: WaitlistItem): void {
                     <div class="font-mono text-[10px] text-gray-400">{{ record.phone }}</div>
                 </td>
                 <td class="px-4 py-2.5 text-[12px] text-gray-600">{{ record.specialty }}</td>
-                <td class="px-4 py-2.5 text-[11px] text-gray-500">{{ record.preferred_shift }}</td>
+                <td class="px-4 py-2.5 text-[11px] text-gray-500">{{ WAITLIST_SHIFT_LABELS[record.preferred_shift] ?? record.preferred_shift }}</td>
                 <td class="px-4 py-2.5">
                     <span class="rounded border border-gray-200 bg-gray-50 px-2 py-0.5 text-[10px] text-gray-700">
-                        {{ record.status }}
+                        {{ WAITLIST_STATUS_LABELS[record.status] ?? record.status }}
                     </span>
                 </td>
                 <td class="px-4 py-2.5 text-[11px] tabular-nums text-gray-500">{{ record.created_at }}</td>

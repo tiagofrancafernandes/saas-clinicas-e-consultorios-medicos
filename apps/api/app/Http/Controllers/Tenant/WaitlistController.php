@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Enums\Tenant\WaitlistShift;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant\Patient;
 use App\Models\Tenant\Professional;
@@ -11,6 +12,7 @@ use App\Models\Tenant\WaitlistEntry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
 final class WaitlistController extends Controller
@@ -61,7 +63,7 @@ final class WaitlistController extends Controller
             'patient_id' => ['required', 'uuid'],
             'professional_id' => ['required', 'uuid'],
             'preferred_date' => ['required', 'date_format:Y-m-d'],
-            'preferred_shift' => ['nullable', 'string', 'in:MORNING,AFTERNOON,ANY'],
+            'preferred_shift' => ['nullable', 'string', Rule::enum(WaitlistShift::class)],
             'appointment_type_id' => ['nullable', 'uuid'],
         ]);
 
@@ -86,7 +88,7 @@ final class WaitlistController extends Controller
             'patient_id' => $patient->id,
             'professional_id' => $professional->id,
             'preferred_date' => $validated['preferred_date'],
-            'preferred_shift' => $validated['preferred_shift'] ?? 'ANY',
+            'preferred_shift' => $validated['preferred_shift'] ?? WaitlistShift::ANY->value,
             'appointment_type_id' => $validated['appointment_type_id'] ?? null,
             'status' => 'WAITING',
         ]);

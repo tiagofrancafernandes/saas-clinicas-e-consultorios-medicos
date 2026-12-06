@@ -35,9 +35,17 @@ return [
     ],
 
     'evolution_api' => [
-        'base_url' => env('EVOLUTION_API_BASE_URL', 'https://evolution-api.tiagofranca.com'),
-        'global_api_key' => env('EVOLUTION_API_GLOBAL_KEY'),
-        'timeout' => (int) env('EVOLUTION_API_TIMEOUT', 15),
+        'base_url' => env('EVOLUTION_API_GLOBAL_BASE_URL', env('EVOLUTION_API_BASE_URL', 'https://evolution-api.tiagofranca.com')),
+
+        'global' => [
+            'enabled' => (bool) env('EVOLUTION_API_GLOBAL_ENABLED', true),
+            'base_url' => env('EVOLUTION_API_GLOBAL_BASE_URL', env('EVOLUTION_API_BASE_URL', 'https://evolution-api.tiagofranca.com')),
+            'instance_name' => env('EVOLUTION_API_GLOBAL_INSTANCE_NAME'),
+            'api_key' => env('EVOLUTION_API_GLOBAL_APIKEY', env('EVOLUTION_API_GLOBAL_KEY')),
+            'timeout' => (int) (env('EVOLUTION_API_GLOBAL_TIMEOUT', env('EVOLUTION_API_TIMEOUT')) ?: 20),
+        ],
+
+        'timeout' => (int) (env('EVOLUTION_API_GLOBAL_TIMEOUT', env('EVOLUTION_API_TIMEOUT')) ?: 20),
 
         /**
          * For when you want to force a recipient (Useful for example for testing or local environment, demonstration or others)

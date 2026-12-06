@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Models\Tenant;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Laravel\Sanctum\HasApiTokens;
 
@@ -39,6 +41,7 @@ final class Patient extends Model
      */
     protected $fillable = [
         'id',
+        'user_id',
         'name',
         'phone',
         'email',
@@ -64,6 +67,11 @@ final class Patient extends Model
         'created_at' => 'immutable_datetime',
         'updated_at' => 'immutable_datetime',
     ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
 
     public function appointments(): HasMany
     {
