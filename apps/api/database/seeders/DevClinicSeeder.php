@@ -404,7 +404,7 @@ final class DevClinicSeeder extends Seeder
                 'size_bytes' => 1048576,
             ]);
 
-            // Waitlist entry
+            // Waitlist entries
             WaitlistEntry::create([
                 'id' => (string) Str::uuid(),
                 'patient_id' => $juliana->id,
@@ -412,6 +412,26 @@ final class DevClinicSeeder extends Seeder
                 'appointment_type_id' => $firstConsultation->id,
                 'preferred_date' => $tomorrow->format('Y-m-d'),
                 'preferred_shift' => 'AFTERNOON',
+                'status' => 'WAITING',
+            ]);
+
+            WaitlistEntry::create([
+                'id' => (string) Str::uuid(),
+                'patient_id' => $mariana->id,
+                'professional_id' => $drJamesWilson->id,
+                'appointment_type_id' => $followUp->id,
+                'preferred_date' => $tomorrow->addDay()->format('Y-m-d'),
+                'preferred_shift' => 'MORNING',
+                'status' => 'NOTIFIED',
+            ]);
+
+            WaitlistEntry::create([
+                'id' => (string) Str::uuid(),
+                'patient_id' => $paciente1->id,
+                'professional_id' => $drHouse->id,
+                'appointment_type_id' => $firstConsultation->id,
+                'preferred_date' => $tomorrow->addDays(2)->format('Y-m-d'),
+                'preferred_shift' => 'ANY',
                 'status' => 'WAITING',
             ]);
         });

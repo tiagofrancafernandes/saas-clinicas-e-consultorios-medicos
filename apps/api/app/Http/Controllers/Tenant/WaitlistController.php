@@ -18,22 +18,39 @@ final class WaitlistController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = WaitlistEntry::query()
-            ->with(['patient', 'professional', 'appointmentType'])
-            ->orderBy('created_at', 'asc');
+            ->with(['patient', 'professional', 'appointmentType']);
 
-        if ($request->has('professional_id')) {
-            $query->where('professional_id', $request->query('professional_id'));
+        if ($request->filled('professional_id')) {
+            $query->where('professional_id', (string) $request->query('professional_id'));
         }
 
-        if ($request->has('status')) {
-            $query->where('status', $request->query('status'));
+        if ($request->filled('status')) {
+            $query->where('status', (string) $request->query('status'));
         }
 
-        if ($request->has('preferred_date')) {
-            $query->where('preferred_date', $request->query('preferred_date'));
+        if ($request->filled('preferred_shift')) {
+            $query->where('preferred_shift', (string) $request->query('preferred_shift'));
         }
 
-        $entries = $query->paginate(20);
+        if ($request->filled('preferred_date')) {
+            $query->where('preferred_date', (string) $request->query('preferred_date'));
+        }
+
+        $search = trim((string) $request->query('search', ''));
+
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $query->where(function ($sub) use ($like): void {
+                $sub->whereHas('patient', fn ($p) => $p->where('name', 'ilike', $like)->orWhere('phone', 'ilike', $like))
+                    ->orWhereHas('professional', fn ($pr) => $pr->where('name', 'ilike', $like)->orWhere('specialty', 'ilike', $like));
+            });
+        }
+
+        $sortDir = strtolower((string) $request->query('sort_direction', 'asc')) === 'desc' ? 'desc' : 'asc';
+        $query->orderBy('created_at', $sortDir);
+
+        $perPage = max(1, min(200, (int) $request->integer('per_page', 50)));
+        $entries = $query->paginate($perPage);
 
         return response()->json($entries);
     }
